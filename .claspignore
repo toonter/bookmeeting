@@ -1,0 +1,11 @@
+# ละเว้นไฟล์และโฟลเดอร์ที่ไม่เกี่ยวข้องกับ Google Apps Script
+node_modules/**
+.git/**
+scripts/**
+data/**
+public/**
+package*.json
+*.md
+server.js
+db.js
+test_system.js

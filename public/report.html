@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>หน้ารายงานชีตและแดชบอร์ดสถิติ | ระบบลงทะเบียน</title>
+  <!-- ฟอนต์ภาษาไทย Prompt และ Sarabun -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js สำหรับแดชบอร์ด -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- SheetJS สำหรับ Export Excel -->
+  <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+  <style>
+    body {
+      font-family: 'Prompt', 'Sarabun', sans-serif;
+    }
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background-color: white !important;
+      }
+      .print-container {
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      table {
+        font-size: 11px !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 flex flex-col">
+
+  <!-- แถบด้านบนของหน้ารายงานชีต (Navbar) -->
+  <header class="bg-slate-900 text-white sticky top-0 z-40 shadow-md no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <a href="/admin" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        </a>
+        <div>
+          <h1 id="header-event-title" class="text-sm sm:text-base font-bold tracking-tight truncate max-w-md sm:max-w-xl">
+            กำลังโหลดข้อมูลกิจกรรม...
+          </h1>
+          <p id="header-event-meta" class="text-[11px] text-indigo-300 font-sarabun">หน้ารายงานข้อมูลและแดชบอร์ดสถิติ</p>
+        </div>
+      </div>
+
+      <div class="flex items-center space-x-2">
+        <button id="btn-refresh" class="p-2 text-xs text-slate-300 hover:text-white rounded-lg hover:bg-slate-800 transition flex items-center space-x-1">
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">รีเฟรชข้อมูล</span>
+        </button>
+        <a href="/admin" class="text-xs px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-medium transition">
+          กลับแดชบอร์ดหลัก
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- เนื้อหาหลัก -->
+  <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 print-container">
+    
+    <!-- แถบสลับแท็บระหว่าง "ตารางข้อมูลชีต" กับ "แดชบอร์ดสถิติ" -->
+    <div class="bg-white p-2 rounded-2xl border border-slate-200/80 shadow-xs mb-6 flex flex-wrap items-center justify-between gap-3 no-print">
+      <div class="flex items-center space-x-2">
+        <button id="tab-sheet-btn" class="px-5 py-2.5 rounded-xl font-bold text-xs transition flex items-center space-x-2 bg-indigo-600 text-white shadow-sm">
+          <i data-lucide="table-2" class="w-4 h-4"></i>
+          <span>ตารางข้อมูลชีต (Spreadsheet Sheet)</span>
+        </button>
+        <button id="tab-dashboard-btn" class="px-5 py-2.5 rounded-xl font-bold text-xs transition flex items-center space-x-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100">
+          <i data-lucide="pie-chart" class="w-4 h-4"></i>
+          <span>แดชบอร์ดสถิติ (Analytics Dashboard)</span>
+        </button>
+      </div>
+
+      <!-- สรุปตัวเลขย่อด้านขวา -->
+      <div class="flex items-center space-x-4 px-3 text-xs font-sarabun text-slate-500">
+        <div>ลงทะเบียน: <strong id="mini-stat-total" class="text-slate-900 font-prompt font-bold">0</strong> คน</div>
+        <div class="h-3 w-px bg-slate-200"></div>
+        <div>เช็คชื่อแล้ว: <strong id="mini-stat-checked" class="text-emerald-600 font-prompt font-bold">0</strong> คน</div>
+      </div>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- แท็บที่ 1: ตารางข้อมูลชีต (Data Sheet View) -->
+    <!-- ================================================================= -->
+    <div id="view-sheet" class="space-y-4">
+      
+      <!-- เครื่องมือค้นหา กรอง และส่งออก Excel -->
+      <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4 no-print">
+        
+        <!-- ค้นหาและกรอง -->
+        <div class="flex flex-wrap items-center gap-3 flex-grow">
+          <div class="relative w-full sm:w-64">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+            <input type="text" id="sheet-search" placeholder="ค้นหาชื่อ, รหัส, เบอร์โทร..."
+              class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+          </div>
+
+          <select id="filter-checkin" class="px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-white">
+            <option value="all">สถานะเช็คชื่อ: ทั้งหมด</option>
+            <option value="checked">เช็คชื่อแล้ว (Checked-in)</option>
+            <option value="pending">ยังไม่เช็คชื่อ (Pending)</option>
+          </select>
+
+          <select id="filter-department" class="px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-white">
+            <option value="all">หน่วยงาน: ทั้งหมด</option>
+          </select>
+        </div>
+
+        <!-- ปุ่ม Export Excel / CSV / Print -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-export-excel" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition flex items-center space-x-1.5">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+            <span>ส่งออก Excel (.xlsx)</span>
+          </button>
+
+          <button id="btn-export-csv" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition flex items-center space-x-1.5">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>CSV</span>
+          </button>
+
+          <button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition flex items-center space-x-1.5">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            <span>พิมพ์ใบรายชื่อ</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ส่วนหัวพิมพ์สำหรับปริ้นท์ (Print Header) -->
+      <div class="hidden print:block mb-4 border-b border-slate-300 pb-3">
+        <h2 id="print-title" class="text-lg font-bold text-slate-900">ใบลงทะเบียนและเซ็นชื่อเข้าร่วม</h2>
+        <p id="print-meta" class="text-xs text-slate-600 font-sarabun mt-1"></p>
+      </div>
+
+      <!-- ตารางเสมือนสเปรดชีต (Spreadsheet Table) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                <th class="py-3 px-3.5 text-center w-12 border-r border-slate-200/60">ลำดับ</th>
+                <th class="py-3 px-3.5 w-32 border-r border-slate-200/60">รหัสลงทะเบียน</th>
+                <th class="py-3 px-4 border-r border-slate-200/60">ชื่อ - นามสกุล</th>
+                <th class="py-3 px-3.5 border-r border-slate-200/60">หน่วยงาน / ฝ่าย</th>
+                <th class="py-3 px-3.5 border-r border-slate-200/60">ตำแหน่ง</th>
+                <th class="py-3 px-3.5 border-r border-slate-200/60">เบอร์โทรศัพท์</th>
+                <th class="py-3 px-3.5 border-r border-slate-200/60">อีเมล</th>
+                <th class="py-3 px-3.5 border-r border-slate-200/60">ข้อมูลเพิ่มเติม</th>
+                <th class="py-3 px-3.5 text-center w-36 border-r border-slate-200/60">สถานะเช็คชื่อ</th>
+                <th class="py-3 px-3.5 text-center w-24 no-print">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="sheet-table-body" class="divide-y divide-slate-100 font-sarabun text-slate-700">
+              <tr>
+                <td colspan="10" class="py-12 text-center text-slate-400">
+                  <i data-lucide="loader-2" class="w-6 h-6 animate-spin mx-auto mb-2 text-indigo-500"></i>
+                  กำลังโหลดข้อมูลผู้ลงทะเบียน...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- แถบด้านล่างตารางชีต -->
+        <div class="p-3 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 font-sarabun gap-2 no-print">
+          <div>
+            แสดงผล <strong id="sheet-showing-count" class="text-slate-800 font-prompt">0</strong> รายการ จากทั้งหมด <strong id="sheet-total-count" class="text-slate-800 font-prompt">0</strong> รายการ
+          </div>
+          <div class="flex items-center space-x-2 text-[11px]">
+            <span class="inline-flex items-center"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 mr-1"></span>เช็คชื่อแล้ว</span>
+            <span class="inline-flex items-center"><span class="w-2.5 h-2.5 rounded-full bg-slate-300 mr-1"></span>ยังไม่เช็คชื่อ</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- แท็บที่ 2: หน้าแดชบอร์ดสถิติ (Analytics Dashboard) -->
+    <!-- ================================================================= -->
+    <div id="view-dashboard" class="hidden space-y-6">
+      
+      <!-- การ์ดตัวเลขสรุป (KPI Cards) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+          <div class="flex items-center justify-between text-slate-400 mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">ยอดลงทะเบียน</span>
+            <div class="p-2 bg-indigo-50 text-indigo-600 rounded-xl"><i data-lucide="users" class="w-4 h-4"></i></div>
+          </div>
+          <h3 id="dash-total" class="text-2xl font-bold text-slate-900">0</h3>
+          <p id="dash-capacity-note" class="text-[11px] text-slate-400 mt-1 font-sarabun">จากเป้าหมาย 0 ที่นั่ง</p>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+          <div class="flex items-center justify-between text-slate-400 mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">เช็คชื่อเข้าร่วมแล้ว</span>
+            <div class="p-2 bg-emerald-50 text-emerald-600 rounded-xl"><i data-lucide="user-check" class="w-4 h-4"></i></div>
+          </div>
+          <h3 id="dash-checked" class="text-2xl font-bold text-emerald-600">0</h3>
+          <p class="text-[11px] text-emerald-600 mt-1 font-sarabun font-semibold" id="dash-attendance-rate">อัตราเข้าร่วม 0%</p>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+          <div class="flex items-center justify-between text-slate-400 mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">ยังไม่เช็คชื่อ</span>
+            <div class="p-2 bg-amber-50 text-amber-600 rounded-xl"><i data-lucide="clock" class="w-4 h-4"></i></div>
+          </div>
+          <h3 id="dash-pending" class="text-2xl font-bold text-amber-600">0</h3>
+          <p class="text-[11px] text-slate-400 mt-1 font-sarabun">รอการเข้าร่วม</p>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+          <div class="flex items-center justify-between text-slate-400 mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">ที่นั่งคงเหลือ</span>
+            <div class="p-2 bg-blue-50 text-blue-600 rounded-xl"><i data-lucide="armchair" class="w-4 h-4"></i></div>
+          </div>
+          <h3 id="dash-seats-left" class="text-2xl font-bold text-blue-600">0</h3>
+          <p class="text-[11px] text-slate-400 mt-1 font-sarabun" id="dash-seats-status">สถานะปกติ</p>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+          <div class="flex items-center justify-between text-slate-400 mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">อัตราการเต็มที่นั่ง</span>
+            <div class="p-2 bg-purple-50 text-purple-600 rounded-xl"><i data-lucide="percent" class="w-4 h-4"></i></div>
+          </div>
+          <h3 id="dash-capacity-pct" class="text-2xl font-bold text-purple-600">0%</h3>
+          <div class="w-full bg-slate-100 rounded-full h-1.5 mt-2 overflow-hidden">
+            <div id="dash-capacity-bar" class="bg-purple-600 h-1.5 rounded-full" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ส่วนกราฟสถิติ (Charts Grid) -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        
+        <!-- กราฟที่ 1: แนวโน้มการลงทะเบียนตามวัน -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h4 class="text-sm font-bold text-slate-900">แนวโน้มการลงทะเบียนตามช่วงเวลา</h4>
+              <p class="text-xs text-slate-400 font-sarabun">จำนวนผู้ลงทะเบียนในแต่ละวัน</p>
+            </div>
+            <span class="p-1.5 rounded-lg bg-indigo-50 text-indigo-600"><i data-lucide="trending-up" class="w-4 h-4"></i></span>
+          </div>
+          <div class="h-64 relative">
+            <canvas id="chart-timeline"></canvas>
+          </div>
+        </div>
+
+        <!-- กราฟที่ 2: สัดส่วนการเช็คชื่อ -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h4 class="text-sm font-bold text-slate-900">สัดส่วนการเช็คชื่อเข้าร่วมกิจกรรม</h4>
+              <p class="text-xs text-slate-400 font-sarabun">เปรียบเทียบผู้ที่มาแล้ว กับผู้ที่ยังไม่มา</p>
+            </div>
+            <span class="p-1.5 rounded-lg bg-emerald-50 text-emerald-600"><i data-lucide="pie-chart" class="w-4 h-4"></i></span>
+          </div>
+          <div class="h-64 relative flex items-center justify-center">
+            <canvas id="chart-attendance"></canvas>
+          </div>
+        </div>
+
+        <!-- กราฟที่ 3: สัดส่วนตามหน่วยงาน -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-3 lg:col-span-2">
+          <div class="flex items-center justify-between">
+            <div>
+              <h4 class="text-sm font-bold text-slate-900">การจำแนกตามหน่วยงาน / ฝ่าย / คณะ</h4>
+              <p class="text-xs text-slate-400 font-sarabun">สัดส่วนผู้เข้าร่วมจากหน่วยงานต่างๆ</p>
+            </div>
+            <span class="p-1.5 rounded-lg bg-blue-50 text-blue-600"><i data-lucide="bar-chart-3" class="w-4 h-4"></i></span>
+          </div>
+          <div class="h-64 relative">
+            <canvas id="chart-department"></canvas>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // ตรวจสอบสิทธิ์ Admin
+    const token = localStorage.getItem('admin_token');
+    if (!token) {
+      window.location.href = '/#admin-section';
+    }
+
+    lucide.createIcons();
+
+    // ดึง eventId จาก URL query ?id=...
+    const urlParams = new URLSearchParams(window.location.search);
+    const eventId = urlParams.get('id') || 1;
+
+    let eventInfo = null;
+    let registrationsData = [];
+    let chartTimelineInst = null;
+    let chartAttendanceInst = null;
+    let chartDeptInst = null;
+
+    // การจัดการสลับแท็บ
+    const tabSheetBtn = document.getElementById('tab-sheet-btn');
+    const tabDashboardBtn = document.getElementById('tab-dashboard-btn');
+    const viewSheet = document.getElementById('view-sheet');
+    const viewDashboard = document.getElementById('view-dashboard');
+
+    tabSheetBtn.addEventListener('click', () => {
+      tabSheetBtn.className = 'px-5 py-2.5 rounded-xl font-bold text-xs transition flex items-center space-x-2 bg-indigo-600 text-white shadow-sm';
+      tabDashboardBtn.className = 'px-5 py-2.5 rounded-xl font-bold text-xs transition flex items-center space-x-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100';
+      viewSheet.classList.remove('hidden');
+      viewDashboard.classList.add('hidden');
+    });
+
+    tabDashboardBtn.addEventListener('click', () => {
+      tabDashboardBtn.className = 'px-5 py-2.5 rounded-xl font-bold text-xs transition flex items-center space-x-2 bg-indigo-600 text-white shadow-sm';
+      tabSheetBtn.className = 'px-5 py-2.5 rounded-xl font-bold text-xs transition flex items-center space-x-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100';
+      viewDashboard.classList.remove('hidden');
+      viewSheet.classList.add('hidden');
+      loadDashboardData();
+    });
+
+    // ปุ่มรีเฟรช
+    document.getElementById('btn-refresh').addEventListener('click', () => {
+      loadSheetData();
+      if (!viewDashboard.classList.contains('hidden')) {
+        loadDashboardData();
+      }
+    });
+
+    // โหลดข้อมูลตารางชีต
+    async function loadSheetData() {
+      try {
+        const res = await fetch(`/api/admin/events/${eventId}/registrations`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+
+        if (res.status === 401) {
+          localStorage.removeItem('admin_token');
+          window.location.href = '/#admin-section';
+          return;
+        }
+
+        const data = await res.json();
+        if (!data.success) {
+          alert('ไม่พบข้อมูล: ' + data.message);
+          return;
+        }
+
+        eventInfo = data.event;
+        registrationsData = data.registrations || [];
+
+        // อัปเดตส่วนหัว
+        document.title = `รายงานชีตและแดชบอร์ด - ${eventInfo.title}`;
+        document.getElementById('header-event-title').textContent = eventInfo.title;
+        document.getElementById('header-event-meta').textContent = `${eventInfo.event_type === 'training' ? 'การอบรม' : 'การประชุม'} | ${eventInfo.start_date || ''} ${eventInfo.location || ''}`;
+        
+        document.getElementById('print-title').textContent = `ใบลงทะเบียนและเซ็นชื่อ: ${eventInfo.title}`;
+        document.getElementById('print-meta').textContent = `วันที่จัด: ${eventInfo.start_date || '-'} | สถานที่: ${eventInfo.location || '-'}`;
+
+        // เตรียมตัวกรองแผนก
+        populateDepartmentFilter();
+
+        // แสดงตารางชีต
+        renderSheetTable();
+
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    // กรองและวาดข้อมูลในตาราง
+    function renderSheetTable() {
+      const searchTerm = document.getElementById('sheet-search').value.toLowerCase().trim();
+      const checkinFilter = document.getElementById('filter-checkin').value;
+      const deptFilter = document.getElementById('filter-department').value;
+
+      const filtered = registrationsData.filter(reg => {
+        // ค้นหาข้อความ
+        const matchSearch = !searchTerm ||
+          (reg.full_name && reg.full_name.toLowerCase().includes(searchTerm)) ||
+          (reg.registration_code && reg.registration_code.toLowerCase().includes(searchTerm)) ||
+          (reg.phone && reg.phone.includes(searchTerm)) ||
+          (reg.department && reg.department.toLowerCase().includes(searchTerm)) ||
+          (reg.email && reg.email.toLowerCase().includes(searchTerm));
+
+        // กรองสถานะเช็คชื่อ
+        const matchCheckin =
+          checkinFilter === 'all' ||
+          (checkinFilter === 'checked' && reg.checked_in === 1) ||
+          (checkinFilter === 'pending' && reg.checked_in === 0);
+
+        // กรองแผนก
+        const matchDept = deptFilter === 'all' || reg.department === deptFilter;
+
+        return matchSearch && matchCheckin && matchDept;
+      });
+
+      // อัปเดตสรุปย่อ
+      const checkedTotal = registrationsData.filter(r => r.checked_in === 1).length;
+      document.getElementById('mini-stat-total').textContent = registrationsData.length;
+      document.getElementById('mini-stat-checked').textContent = checkedTotal;
+      document.getElementById('sheet-showing-count').textContent = filtered.length;
+      document.getElementById('sheet-total-count').textContent = registrationsData.length;
+
+      const tbody = document.getElementById('sheet-table-body');
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="10" class="py-12 text-center text-slate-400">
+              <i data-lucide="search-x" class="w-8 h-8 mx-auto mb-2 text-slate-300"></i>
+              <p>ไม่พบข้อมูลผู้ลงทะเบียนตามเงื่อนไขที่ค้นหา</p>
+            </td>
+          </tr>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((r, index) => {
+        const isChecked = r.checked_in === 1;
+
+        // สกัดข้อมูลเพิ่มเติมจาก form_data_parsed
+        const extraFields = [];
+        if (r.form_data_parsed) {
+          for (const [k, v] of Object.entries(r.form_data_parsed)) {
+            if (!['full_name', 'email', 'phone', 'department', 'position', 'prefix'].includes(k) && v) {
+              extraFields.push(`${k}: ${v}`);
+            }
+          }
+        }
+        const extraDisplay = extraFields.length > 0 ? extraFields.join(' | ') : '-';
+
+        return `
+          <tr class="hover:bg-indigo-50/40 transition border-b border-slate-100 ${isChecked ? 'bg-emerald-50/20' : ''}">
+            <td class="py-3 px-3.5 text-center font-bold text-slate-400 border-r border-slate-100">${index + 1}</td>
+            <td class="py-3 px-3.5 font-mono font-bold text-indigo-700 border-r border-slate-100">
+              <a href="/ticket/${r.registration_code}" target="_blank" class="hover:underline flex items-center space-x-1">
+                <span>${r.registration_code}</span>
+                <i data-lucide="external-link" class="w-3 h-3 text-slate-400 no-print"></i>
+              </a>
+            </td>
+            <td class="py-3 px-4 font-bold text-slate-900 border-r border-slate-100">${r.full_name}</td>
+            <td class="py-3 px-3.5 text-slate-700 border-r border-slate-100">${r.department || '-'}</td>
+            <td class="py-3 px-3.5 text-slate-600 border-r border-slate-100">${r.position || '-'}</td>
+            <td class="py-3 px-3.5 text-slate-600 border-r border-slate-100">${r.phone || '-'}</td>
+            <td class="py-3 px-3.5 text-slate-600 border-r border-slate-100">${r.email || '-'}</td>
+            <td class="py-3 px-3.5 text-slate-500 border-r border-slate-100 max-w-xs truncate" title="${extraDisplay}">${extraDisplay}</td>
+            
+            <!-- คอลัมน์สถานะเช็คชื่อ พร้อมปุ่มสลับแบบสด -->
+            <td class="py-3 px-3.5 text-center border-r border-slate-100">
+              <button onclick="toggleCheckIn(${r.id}, ${!isChecked})"
+                class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold transition shadow-2xs ${isChecked ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+                <i data-lucide="${isChecked ? 'check-circle' : 'circle'}" class="w-3.5 h-3.5 ${isChecked ? 'text-emerald-600' : 'text-slate-400'}"></i>
+                <span>${isChecked ? 'มาแล้ว' : 'ยังไม่มา'}</span>
+              </button>
+            </td>
+
+            <!-- ปุ่มลบ -->
+            <td class="py-3 px-3.5 text-center no-print">
+              <button onclick="deleteRegistration(${r.id}, '${r.full_name.replace(/'/g, "\\'")}')" class="p-1 text-slate-400 hover:text-red-600 rounded transition" title="ลบรายการ">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    // ฟังก์ชันสร้างตัวเลือกใน Dropdown กรองหน่วยงาน
+    function populateDepartmentFilter() {
+      const select = document.getElementById('filter-department');
+      const depts = new Set();
+      registrationsData.forEach(r => {
+        if (r.department && r.department.trim()) {
+          depts.add(r.department.trim());
+        }
+      });
+
+      let opts = '<option value="all">หน่วยงาน: ทั้งหมด</option>';
+      depts.forEach(d => {
+        opts += `<option value="${d}">${d}</option>`;
+      });
+      select.innerHTML = opts;
+    }
+
+    // ผูก Event ค้นหาและกรอง
+    document.getElementById('sheet-search').addEventListener('input', renderSheetTable);
+    document.getElementById('filter-checkin').addEventListener('change', renderSheetTable);
+    document.getElementById('filter-department').addEventListener('change', renderSheetTable);
+
+    // ฟังก์ชันสลับสถานะเช็คชื่อ (Toggle Check-in)
+    window.toggleCheckIn = async function(regId, newStatus) {
+      try {
+        const res = await fetch(`/api/admin/registrations/${regId}/check-in`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ status: newStatus })
+        });
+        const data = await res.json();
+        if (data.success) {
+          // อัปเดตในข้อมูล local ทันที
+          const item = registrationsData.find(r => r.id === regId);
+          if (item) {
+            item.checked_in = newStatus ? 1 : 0;
+            item.checked_in_at = newStatus ? new Date().toISOString() : null;
+          }
+          renderSheetTable();
+        } else {
+          alert('เกิดข้อผิดพลาด: ' + data.message);
+        }
+      } catch (err) {
+        alert('เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์');
+      }
+    };
+
+    // ลบผู้ลงทะเบียน
+    window.deleteRegistration = async function(regId, name) {
+      if (!confirm(`ต้องการลบข้อมูลการลงทะเบียนของ "${name}" ใช่หรือไม่?`)) return;
+
+      try {
+        const res = await fetch(`/api/admin/registrations/${regId}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await res.json();
+        if (data.success) {
+          registrationsData = registrationsData.filter(r => r.id !== regId);
+          renderSheetTable();
+        } else {
+          alert('เกิดข้อผิดพลาด: ' + data.message);
+        }
+      } catch (err) {
+        alert('เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์');
+      }
+    };
+
+    // ส่งออกเป็นไฟล์ Excel (.xlsx)
+    document.getElementById('btn-export-excel').addEventListener('click', () => {
+      if (registrationsData.length === 0) {
+        alert('ไม่มีข้อมูลสำหรับส่งออก');
+        return;
+      }
+
+      // จัดเตรียมข้อมูลในฟอร์แมตภาษาไทย
+      const rows = registrationsData.map((r, i) => {
+        const row = {
+          'ลำดับ': i + 1,
+          'รหัสลงทะเบียน': r.registration_code,
+          'ชื่อ - นามสกุล': r.full_name,
+          'หน่วยงาน / ฝ่าย': r.department || '',
+          'ตำแหน่ง': r.position || '',
+          'เบอร์โทรศัพท์': r.phone || '',
+          'อีเมล': r.email || '',
+          'สถานะการเช็คชื่อ': r.checked_in === 1 ? 'เช็คชื่อแล้ว' : 'ยังไม่มา',
+          'เวลาที่เช็คชื่อ': r.checked_in_at || '',
+          'วันที่ลงทะเบียน': r.created_at || ''
+        };
+
+        // เพิ่มคอลัมน์ข้อมูลเพิ่มเติม
+        if (r.form_data_parsed) {
+          for (const [k, v] of Object.entries(r.form_data_parsed)) {
+            if (!['full_name', 'email', 'phone', 'department', 'position', 'prefix'].includes(k)) {
+              row[k] = v;
+            }
+          }
+        }
+        return row;
+      });
+
+      const worksheet = XLSX.utils.json_to_sheet(rows);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, 'รายชื่อผู้ลงทะเบียน');
+
+      const fileName = `รายชื่อผู้ลงทะเบียน_${eventInfo ? eventInfo.title.substring(0, 30) : 'Event'}.xlsx`;
+      XLSX.writeFile(workbook, fileName);
+    });
+
+    // ส่งออกเป็นไฟล์ CSV
+    document.getElementById('btn-export-csv').addEventListener('click', () => {
+      if (registrationsData.length === 0) {
+        alert('ไม่มีข้อมูลสำหรับส่งออก');
+        return;
+      }
+
+      const rows = registrationsData.map((r, i) => ({
+        'ลำดับ': i + 1,
+        'รหัสลงทะเบียน': r.registration_code,
+        'ชื่อ - นามสกุล': `"${r.full_name.replace(/"/g, '""')}"`,
+        'หน่วยงาน': `"${(r.department || '').replace(/"/g, '""')}"`,
+        'ตำแหน่ง': `"${(r.position || '').replace(/"/g, '""')}"`,
+        'เบอร์โทรศัพท์': r.phone || '',
+        'อีเมล': r.email || '',
+        'สถานะการเช็คชื่อ': r.checked_in === 1 ? 'เช็คชื่อแล้ว' : 'ยังไม่มา',
+        'วันที่ลงทะเบียน': r.created_at || ''
+      }));
+
+      const headers = Object.keys(rows[0]).join(',');
+      const csvContent = "\uFEFF" + headers + "\n" + rows.map(e => Object.values(e).join(',')).join("\n");
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.setAttribute("href", url);
+      link.setAttribute("download", `รายชื่อผู้ลงทะเบียน_${Date.now()}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    });
+
+    // โหลดและวาดแดชบอร์ดสถิติ
+    async function loadDashboardData() {
+      try {
+        const res = await fetch(`/api/admin/events/${eventId}/dashboard`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await res.json();
+        if (!data.success) return;
+
+        const s = data.summary;
+        document.getElementById('dash-total').textContent = s.total_registered;
+        document.getElementById('dash-checked').textContent = s.checked_in;
+        document.getElementById('dash-pending').textContent = s.not_checked_in;
+        document.getElementById('dash-attendance-rate').textContent = `อัตราเข้าร่วม ${s.attendance_percent}%`;
+        document.getElementById('dash-capacity-note').textContent = s.max_seats > 0 ? `จากเป้าหมาย ${s.max_seats} ที่นั่ง` : 'เปิดรับไม่จำกัดจำนวน';
+        document.getElementById('dash-seats-left').textContent = s.remaining_seats;
+        document.getElementById('dash-capacity-pct').textContent = `${s.capacity_percent}%`;
+        document.getElementById('dash-capacity-bar').style.width = `${s.capacity_percent}%`;
+
+        // วาดกราฟที่ 1: Timeline
+        renderTimelineChart(data.timeline_stats || {});
+
+        // วาดกราฟที่ 2: Attendance Doughnut
+        renderAttendanceChart(s.checked_in, s.not_checked_in);
+
+        // วาดกราฟที่ 3: Department Bar Chart
+        renderDepartmentChart(data.dept_stats || {});
+
+        lucide.createIcons();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    // วาดกราฟเส้นแนวโน้มการลงทะเบียน
+    function renderTimelineChart(stats) {
+      const ctx = document.getElementById('chart-timeline').getContext('2d');
+      const labels = Object.keys(stats);
+      const values = Object.values(stats);
+
+      if (chartTimelineInst) chartTimelineInst.destroy();
+
+      chartTimelineInst = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels.length > 0 ? labels : ['ยังไม่มีข้อมูล'],
+          datasets: [{
+            label: 'จำนวนผู้ลงทะเบียน (คน)',
+            data: values.length > 0 ? values : [0],
+            borderColor: '#4f46e5',
+            backgroundColor: 'rgba(79, 70, 229, 0.1)',
+            fill: true,
+            tension: 0.3,
+            pointBackgroundColor: '#4f46e5',
+            pointRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: { precision: 0 }
+            }
+          }
+        }
+      });
+    }
+
+    // วาดกราฟโดนัทสัดส่วนการเช็คชื่อ
+    function renderAttendanceChart(checked, pending) {
+      const ctx = document.getElementById('chart-attendance').getContext('2d');
+      if (chartAttendanceInst) chartAttendanceInst.destroy();
+
+      chartAttendanceInst = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['เช็คชื่อแล้ว', 'ยังไม่เช็คชื่อ'],
+          datasets: [{
+            data: [checked, pending],
+            backgroundColor: ['#10b981', '#cbd5e1'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom' }
+          },
+          cutout: '65%'
+        }
+      });
+    }
+
+    // วาดกราฟแท่งสัดส่วนหน่วยงาน
+    function renderDepartmentChart(stats) {
+      const ctx = document.getElementById('chart-department').getContext('2d');
+      const labels = Object.keys(stats);
+      const values = Object.values(stats);
+
+      if (chartDeptInst) chartDeptInst.destroy();
+
+      chartDeptInst = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels.length > 0 ? labels : ['ยังไม่มีข้อมูล'],
+          datasets: [{
+            label: 'จำนวนผู้เข้าร่วม (คน)',
+            data: values.length > 0 ? values : [0],
+            backgroundColor: '#6366f1',
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: { precision: 0 }
+            }
+          }
+        }
+      });
+    }
+
+    // เริ่มต้นโหลดข้อมูลชีต
+    loadSheetData();
+  </script>
+</body>
+</html>

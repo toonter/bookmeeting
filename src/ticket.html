@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>บัตรยืนยันการลงทะเบียน (E-Ticket)</title>
+  <!-- ฟอนต์ภาษาไทย Prompt และ Sarabun -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- QRCode.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    body { font-family: 'Prompt', 'Sarabun', sans-serif; }
+    @media print {
+      body { background-color: white !important; }
+      .no-print { display: none !important; }
+      .ticket-container { box-shadow: none !important; border: 1px solid #cbd5e1 !important; margin: 0 auto !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 flex flex-col">
+
+  <!-- แถบนำทางด้านบน -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs no-print">
+    <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
+      <a href="<?= scriptUrl ?>" class="flex items-center space-x-2.5">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-sm">
+          <i data-lucide="ticket" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-sm font-bold text-slate-900 leading-tight">บัตรยืนยันการลงทะเบียน</h1>
+          <p class="text-[11px] text-slate-500">Google Apps Script E-Ticket</p>
+        </div>
+      </a>
+
+      <div class="flex items-center space-x-2">
+        <button onclick="window.print()" class="px-3.5 py-1.5 text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg transition flex items-center space-x-1.5">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span>พิมพ์บัตร / บันทึก PDF</span>
+        </button>
+        <a href="<?= scriptUrl ?>" class="px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition">
+          หน้าหลัก
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow max-w-2xl w-full mx-auto px-4 py-8">
+    <div id="loading-box" class="text-center py-20 bg-white rounded-2xl shadow-sm border border-slate-200">
+      <i data-lucide="loader-2" class="w-10 h-10 text-indigo-600 mx-auto animate-spin mb-3"></i>
+      <h3 class="text-base font-semibold text-slate-800">กำลังเตรียมข้อมูลบัตรลงทะเบียน...</h3>
+    </div>
+
+    <div id="error-box" class="hidden text-center py-16 bg-white rounded-2xl shadow-sm border border-red-200 p-6">
+      <div class="w-16 h-16 rounded-full bg-red-50 text-red-500 flex items-center justify-center mx-auto mb-4">
+        <i data-lucide="alert-circle" class="w-8 h-8"></i>
+      </div>
+      <h3 class="text-lg font-bold text-slate-900">ไม่พบบัตรลงทะเบียน</h3>
+      <p id="error-desc" class="text-xs text-slate-500 mt-2 font-sarabun">รหัสลงทะเบียนไม่ถูกต้อง หรือไม่มีข้อมูลในระบบ</p>
+      <div class="mt-6">
+        <a href="<?= scriptUrl ?>" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">กลับหน้าหลัก</a>
+      </div>
+    </div>
+
+    <!-- โครงบัตร E-Ticket -->
+    <div id="ticket-content" class="hidden space-y-6">
+      
+      <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center space-x-3 no-print">
+        <div class="w-9 h-9 rounded-xl bg-emerald-500 text-white flex items-center justify-center flex-shrink-0">
+          <i data-lucide="check" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h4 class="text-xs font-bold">ท่านได้ลงทะเบียนสำเร็จเรียบร้อยแล้ว!</h4>
+          <p class="text-[11px] text-emerald-700 font-sarabun">กรุณาบันทึกภาพหน้าจอ หรือพิมพ์บัตรนี้เพื่อนำมาแสดงเช็คชื่อ ณ จุดลงทะเบียนหน้างาน</p>
+        </div>
+      </div>
+
+      <div class="ticket-container bg-white rounded-3xl shadow-xl border border-slate-200/80 overflow-hidden relative">
+        <div class="bg-gradient-to-r from-indigo-800 via-indigo-900 to-slate-900 text-white p-6 sm:p-7 relative overflow-hidden">
+          <div class="flex items-center justify-between mb-3">
+            <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold bg-white/20 text-white border border-white/20">
+              <i data-lucide="award" class="w-3.5 h-3.5 mr-1"></i> บัตรเข้าอบรม / ประชุม (Official Pass)
+            </span>
+            <span id="ticket-checkin-badge" class="px-3 py-1 rounded-full text-[11px] font-bold bg-amber-400 text-slate-950">
+              ยังไม่เช็คชื่อ
+            </span>
+          </div>
+
+          <h2 id="ticket-event-title" class="text-lg sm:text-xl font-extrabold leading-snug">หัวข้อกิจกรรม</h2>
+          <p id="ticket-event-type" class="text-xs text-indigo-200 mt-1">โครงการฝึกอบรมเชิงปฏิบัติการ</p>
+        </div>
+
+        <div class="p-6 sm:p-7 space-y-6">
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-6 pb-6 border-b border-slate-100">
+            <div class="space-y-3 w-full sm:w-auto">
+              <div>
+                <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">ชื่อผู้ลงทะเบียน (Attendee)</p>
+                <h3 id="ticket-name" class="text-xl font-extrabold text-slate-900 mt-0.5">นายสมชาย ใจดี</h3>
+              </div>
+
+              <div class="grid grid-cols-2 gap-x-4 gap-y-2 text-xs font-sarabun text-slate-600">
+                <div>
+                  <span class="text-slate-400 block text-[10px]">สังกัด / หน่วยงาน:</span>
+                  <span id="ticket-dept" class="font-medium text-slate-800">-</span>
+                </div>
+                <div>
+                  <span class="text-slate-400 block text-[10px]">ตำแหน่ง:</span>
+                  <span id="ticket-pos" class="font-medium text-slate-800">-</span>
+                </div>
+                <div>
+                  <span class="text-slate-400 block text-[10px]">เบอร์โทรศัพท์:</span>
+                  <span id="ticket-phone" class="font-medium text-slate-800">-</span>
+                </div>
+                <div>
+                  <span class="text-slate-400 block text-[10px]">อีเมล:</span>
+                  <span id="ticket-email" class="font-medium text-slate-800">-</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- QR Code -->
+            <div class="flex flex-col items-center bg-slate-50 p-4 rounded-2xl border border-slate-200/80 flex-shrink-0">
+              <div id="qrcode-box" class="w-32 h-32 flex items-center justify-center bg-white p-2 rounded-xl border border-slate-200"></div>
+              <p class="text-[10px] text-slate-400 mt-2 font-sarabun text-center">สแกนเพื่อเช็คชื่อหน้างาน</p>
+            </div>
+          </div>
+
+          <div class="bg-indigo-50/70 p-4 rounded-2xl border border-indigo-100 flex items-center justify-between">
+            <div>
+              <p class="text-[11px] font-semibold text-indigo-700 uppercase tracking-wider">รหัสการลงทะเบียน (Ref. Code)</p>
+              <p id="ticket-code" class="text-2xl font-mono font-extrabold text-indigo-900 tracking-wider">REG-2601-000</p>
+            </div>
+            <div class="text-right text-xs text-slate-500 font-sarabun">
+              <span>ลงทะเบียนเมื่อ:</span>
+              <p id="ticket-reg-time" class="font-medium text-slate-700">-</p>
+            </div>
+          </div>
+
+          <div class="space-y-2 text-xs font-sarabun bg-slate-50 p-4 rounded-2xl border border-slate-100">
+            <div class="flex items-center space-x-2 text-slate-700">
+              <i data-lucide="calendar" class="w-4 h-4 text-indigo-600 flex-shrink-0"></i>
+              <span id="ticket-date-time" class="font-medium">-</span>
+            </div>
+            <div class="flex items-center space-x-2 text-slate-700">
+              <i data-lucide="map-pin" class="w-4 h-4 text-indigo-600 flex-shrink-0"></i>
+              <span id="ticket-location" class="font-medium">-</span>
+            </div>
+          </div>
+
+          <div id="additional-info-box" class="pt-2 border-t border-slate-100 text-xs font-sarabun space-y-1"></div>
+        </div>
+
+        <div class="relative py-2 bg-slate-50 border-t border-b border-dashed border-slate-300 flex items-center justify-between px-6">
+          <div class="w-4 h-4 rounded-full bg-slate-100 -ml-8 border-r border-slate-300"></div>
+          <span class="text-[10px] text-slate-400 font-sarabun tracking-widest uppercase">Official Registration Ticket • กรุณาแสดงบัตรนี้แก่เจ้าหน้าที่</span>
+          <div class="w-4 h-4 rounded-full bg-slate-100 -mr-8 border-l border-slate-300"></div>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3 no-print pt-2">
+        <button onclick="window.print()" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs shadow-md transition flex items-center justify-center space-x-2">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span>พิมพ์บัตรเข้าร่วมงาน</span>
+        </button>
+        <a href="<?= scriptUrl ?>" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-xs transition text-center">
+          กลับหน้าหลัก
+        </a>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    lucide.createIcons();
+    const SCRIPT_URL = '<?= scriptUrl ?>';
+    const targetCode = '<?= (params && params.code) ? params.code : "" ?>';
+
+    function initTicket() {
+      if (!targetCode) {
+        document.getElementById('loading-box').classList.add('hidden');
+        document.getElementById('error-box').classList.remove('hidden');
+        document.getElementById('error-desc').textContent = 'ไม่พบรหัสบัตรลงทะเบียนในลิงก์';
+        lucide.createIcons();
+        return;
+      }
+
+      google.script.run
+        .withSuccessHandler(renderTicket)
+        .withFailureHandler(err => {
+          document.getElementById('loading-box').classList.add('hidden');
+          document.getElementById('error-box').classList.remove('hidden');
+          document.getElementById('error-desc').textContent = err.message || err;
+          lucide.createIcons();
+        })
+        .apiGetTicket(targetCode);
+    }
+
+    function renderTicket(res) {
+      const loadingBox = document.getElementById('loading-box');
+      const errorBox = document.getElementById('error-box');
+      const contentBox = document.getElementById('ticket-content');
+
+      if (!res || !res.success || !res.ticket) {
+        loadingBox.classList.add('hidden');
+        errorBox.classList.remove('hidden');
+        document.getElementById('error-desc').textContent = (res && res.message) ? res.message : 'ไม่พบบัตรลงทะเบียนรหัสนี้';
+        lucide.createIcons();
+        return;
+      }
+
+      const t = res.ticket;
+      document.title = `บัตรลงทะเบียน - ${t.registration_code} (${t.full_name})`;
+      document.getElementById('ticket-event-title').textContent = t.event_title;
+      document.getElementById('ticket-event-type').textContent = t.event_type === 'training' ? 'โครงการฝึกอบรมเชิงปฏิบัติการ (Training)' : 'การประชุม (Meeting)';
+      document.getElementById('ticket-name').textContent = t.full_name;
+      document.getElementById('ticket-dept').textContent = t.department || 'ไม่ระบุ';
+      document.getElementById('ticket-pos').textContent = t.position || 'ไม่ระบุ';
+      document.getElementById('ticket-phone').textContent = t.phone || '-';
+      document.getElementById('ticket-email').textContent = t.email || '-';
+      document.getElementById('ticket-code').textContent = t.registration_code;
+      document.getElementById('ticket-reg-time').textContent = t.created_at || '-';
+
+      let dt = t.start_date || 'ตามนัดหมาย';
+      if (t.start_time) dt += ` เวลา ${t.start_time} น.`;
+      document.getElementById('ticket-date-time').textContent = dt;
+      document.getElementById('ticket-location').textContent = t.location || 'สถานที่ตามนัดหมาย';
+
+      const checkinBadge = document.getElementById('ticket-checkin-badge');
+      if (t.checked_in) {
+        checkinBadge.className = 'px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-400 text-slate-950 flex items-center';
+        checkinBadge.innerHTML = '<i data-lucide="check" class="w-3.5 h-3.5 mr-1"></i> เช็คชื่อเข้าร่วมแล้ว';
+      } else {
+        checkinBadge.textContent = 'ยังไม่เช็คชื่อ';
+        checkinBadge.className = 'px-3 py-1 rounded-full text-[11px] font-bold bg-amber-300 text-slate-900';
+      }
+
+      const addBox = document.getElementById('additional-info-box');
+      const customRows = [];
+      if (t.form_details) {
+        for (const [key, val] of Object.entries(t.form_details)) {
+          if (!['full_name', 'email', 'phone', 'department', 'position', 'prefix'].includes(key) && val) {
+            customRows.push(`<div class="flex justify-between text-slate-600"><span class="text-slate-400">${key}:</span> <span class="font-medium text-slate-800">${val}</span></div>`);
+          }
+        }
+      }
+      if (customRows.length > 0) {
+        addBox.innerHTML = customRows.join('');
+      } else {
+        addBox.classList.add('hidden');
+      }
+
+      const qrContainer = document.getElementById('qrcode-box');
+      qrContainer.innerHTML = '';
+      new QRCode(qrContainer, {
+        text: t.registration_code,
+        width: 112,
+        height: 112,
+        colorDark: "#1e1b4b",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.H
+      });
+
+      loadingBox.classList.add('hidden');
+      contentBox.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    initTicket();
+  </script>
+</body>
+</html>

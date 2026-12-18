@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>แบบฟอร์มลงทะเบียนเข้าร่วมกิจกรรม</title>
+  <!-- ฟอนต์ภาษาไทย Prompt และ Sarabun -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body { font-family: 'Prompt', 'Sarabun', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 flex flex-col">
+
+  <!-- แถบนำทางด้านบน -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs">
+    <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
+      <a href="<?= scriptUrl ?>" class="flex items-center space-x-2.5">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-sm">
+          <i data-lucide="calendar-check" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-sm font-bold text-slate-900 leading-tight">ระบบลงทะเบียนเข้าร่วมกิจกรรม</h1>
+          <p class="text-[11px] text-slate-500">Google Apps Script Web App</p>
+        </div>
+      </a>
+
+      <a href="<?= scriptUrl ?>" class="text-xs text-indigo-600 hover:text-indigo-800 font-medium flex items-center space-x-1">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        <span>กลับหน้าหลัก</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- เนื้อหาหลัก -->
+  <main class="flex-grow max-w-3xl w-full mx-auto px-4 py-8">
+    
+    <!-- โหลดดิ้ง -->
+    <div id="loading-box" class="text-center py-20 bg-white rounded-2xl shadow-sm border border-slate-200">
+      <i data-lucide="loader-2" class="w-10 h-10 text-indigo-600 mx-auto animate-spin mb-3"></i>
+      <h3 class="text-base font-semibold text-slate-800">กำลังเตรียมแบบฟอร์มลงทะเบียน...</h3>
+      <p class="text-xs text-slate-400 mt-1">กรุณารอสักครู่</p>
+    </div>
+
+    <!-- ข้อผิดพลาด -->
+    <div id="error-box" class="hidden text-center py-16 bg-white rounded-2xl shadow-sm border border-red-200 p-6">
+      <div class="w-16 h-16 rounded-full bg-red-50 text-red-500 flex items-center justify-center mx-auto mb-4">
+        <i data-lucide="alert-triangle" class="w-8 h-8"></i>
+      </div>
+      <h3 class="text-lg font-bold text-slate-900">ไม่พบกิจกรรมที่ต้องการลงทะเบียน</h3>
+      <p id="error-desc" class="text-xs text-slate-500 mt-2 max-w-md mx-auto font-sarabun">ลิงก์ลงทะเบียนอาจไม่ถูกต้อง หรือกิจกรรมนี้ถูกปิดรับสมัครแล้ว</p>
+      <div class="mt-6">
+        <a href="<?= scriptUrl ?>" class="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 transition">
+          <i data-lucide="home" class="w-4 h-4"></i>
+          <span>กลับไปยังหน้ารายการกิจกรรม</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- กล่องฟอร์มจริง -->
+    <div id="content-box" class="hidden space-y-6">
+
+      <!-- แบนเนอร์กิจกรรม -->
+      <div class="bg-white rounded-2xl shadow-md border border-slate-200/80 overflow-hidden">
+        <!-- ภาพแบนเนอร์ปก (ถ้ามี) -->
+        <div id="event-banner-cover" class="hidden w-full h-48 sm:h-64 relative bg-slate-900 overflow-hidden border-b border-slate-200/50">
+          <img id="event-banner-img" src="" alt="Event Banner" class="w-full h-full object-cover">
+          <div class="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent"></div>
+        </div>
+
+        <div class="bg-gradient-to-r from-indigo-800 via-indigo-900 to-slate-900 text-white p-6 sm:p-8 relative">
+          <div class="flex items-center justify-between mb-3">
+            <span id="badge-event-type" class="px-3 py-1 rounded-full text-xs font-semibold bg-white/20 text-white border border-white/30">
+              การอบรม
+            </span>
+            <span id="badge-event-status" class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/90 text-white">
+              เปิดรับลงทะเบียน
+            </span>
+          </div>
+
+          <h2 id="event-title" class="text-xl sm:text-2xl font-extrabold tracking-tight leading-snug">หัวข้อกิจกรรม</h2>
+          <p id="event-desc" class="text-xs sm:text-sm text-indigo-100 font-sarabun mt-2 leading-relaxed">รายละเอียดกิจกรรม...</p>
+        </div>
+
+        <!-- วัน เวลา สถานที่ ที่นั่ง -->
+        <div class="p-6 bg-slate-50 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs font-sarabun">
+          <div class="flex items-start space-x-3">
+            <div class="p-2 rounded-lg bg-indigo-100 text-indigo-700 flex-shrink-0">
+              <i data-lucide="calendar" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <p class="font-bold text-slate-800">วันและเวลาจัดงาน</p>
+              <p id="event-datetime" class="text-slate-600 mt-0.5">-</p>
+            </div>
+          </div>
+
+          <div class="flex items-start space-x-3">
+            <div class="p-2 rounded-lg bg-indigo-100 text-indigo-700 flex-shrink-0">
+              <i data-lucide="map-pin" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <p class="font-bold text-slate-800">สถานที่ / ช่องทาง</p>
+              <p id="event-location" class="text-slate-600 mt-0.5">-</p>
+            </div>
+          </div>
+
+          <div class="flex items-start space-x-3">
+            <div class="p-2 rounded-lg bg-indigo-100 text-indigo-700 flex-shrink-0">
+              <i data-lucide="armchair" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <p class="font-bold text-slate-800">จำนวนที่นั่งคงเหลือ</p>
+              <p id="event-seats" class="text-emerald-600 font-bold mt-0.5">-</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ฟอร์มลงทะเบียน -->
+      <div class="bg-white rounded-2xl shadow-md border border-slate-200/80 p-6 sm:p-8">
+        <div class="flex items-center space-x-2.5 pb-4 mb-6 border-b border-slate-200">
+          <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">กรอกข้อมูลเพื่อลงทะเบียน</h3>
+            <p class="text-xs text-slate-500 font-sarabun">กรุณากรอกข้อมูลให้ครบถ้วนเพื่อใช้ออกบัตรยืนยันการเข้าร่วม</p>
+          </div>
+        </div>
+
+        <form id="public-registration-form" class="space-y-5">
+          <div id="dynamic-fields-container" class="space-y-4">
+            <!-- Dynamic fields -->
+          </div>
+
+          <div id="form-error-box" class="hidden p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs font-medium flex items-center space-x-2">
+            <i data-lucide="alert-circle" class="w-4 h-4 flex-shrink-0"></i>
+            <span id="form-error-text">กรุณากรอกข้อมูลให้ครบถ้วน</span>
+          </div>
+
+          <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <span class="text-[11px] text-slate-400 font-sarabun">
+              <span class="text-red-500">*</span> หมายถึงช่องที่จำเป็นต้องกรอก
+            </span>
+            <button type="submit" id="btn-submit-registration"
+              class="w-full sm:w-auto px-8 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md transition flex items-center justify-center space-x-2">
+              <i data-lucide="check-circle" class="w-4 h-4"></i>
+              <span>ยืนยันการลงทะเบียน</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    lucide.createIcons();
+    const SCRIPT_URL = '<?= scriptUrl ?>';
+    const targetSlug = '<?= (params && params.slug) ? params.slug : "ai-workshop-2026" ?>';
+
+    function initPage() {
+      google.script.run
+        .withSuccessHandler(handleEventData)
+        .withFailureHandler(err => {
+          document.getElementById('loading-box').classList.add('hidden');
+          document.getElementById('error-box').classList.remove('hidden');
+          document.getElementById('error-desc').textContent = err.message || err;
+          lucide.createIcons();
+        })
+        .apiGetEventBySlug(targetSlug);
+    }
+
+    function handleEventData(res) {
+      const loadingBox = document.getElementById('loading-box');
+      const errorBox = document.getElementById('error-box');
+      const contentBox = document.getElementById('content-box');
+
+      if (!res || !res.success || !res.event) {
+        loadingBox.classList.add('hidden');
+        errorBox.classList.remove('hidden');
+        document.getElementById('error-desc').textContent = (res && res.message) ? res.message : 'ไม่พบกิจกรรมนี้';
+        lucide.createIcons();
+        return;
+      }
+
+      const ev = res.event;
+      document.title = `ลงทะเบียน: ${ev.title}`;
+      document.getElementById('event-title').textContent = ev.title;
+      document.getElementById('event-desc').textContent = ev.description || 'ไม่มีคำอธิบายเพิ่มเติม';
+
+      if (ev.banner_image) {
+        document.getElementById('event-banner-img').src = ev.banner_image;
+        document.getElementById('event-banner-cover').classList.remove('hidden');
+      } else {
+        document.getElementById('event-banner-cover').classList.add('hidden');
+      }
+      
+      document.getElementById('badge-event-type').textContent = ev.event_type === 'training' ? 'การอบรม (Training)' : 'การประชุม (Meeting)';
+      
+      const badgeStatus = document.getElementById('badge-event-status');
+      if (!ev.is_active) {
+        badgeStatus.textContent = 'ปิดรับลงทะเบียนชั่วคราว';
+        badgeStatus.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-red-500 text-white';
+      } else if (ev.is_full) {
+        badgeStatus.textContent = 'ที่นั่งเต็มแล้ว';
+        badgeStatus.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-amber-500 text-white';
+      }
+
+      let dtText = ev.start_date || 'ตามนัดหมาย';
+      if (ev.start_time) dtText += ` เวลา ${ev.start_time} น.`;
+      if (ev.end_time) dtText += ` - ${ev.end_time} น.`;
+      document.getElementById('event-datetime').textContent = dtText;
+      document.getElementById('event-location').textContent = ev.location || 'สถานที่ตามนัดหมาย';
+
+      const seatsText = ev.max_seats > 0
+        ? (ev.remaining_seats <= 0 ? 'ที่นั่งเต็มแล้ว' : `เหลือ ${ev.remaining_seats} ที่นั่ง (จาก ${ev.max_seats} ที่นั่ง)`)
+        : 'เปิดรับไม่จำกัดจำนวน';
+      document.getElementById('event-seats').textContent = seatsText;
+
+      if (!ev.is_active || ev.is_full) {
+        const submitBtn = document.getElementById('btn-submit-registration');
+        submitBtn.disabled = true;
+        submitBtn.className = 'w-full sm:w-auto px-8 py-3 rounded-xl bg-slate-300 text-slate-500 font-bold text-sm cursor-not-allowed';
+        submitBtn.innerHTML = `<span>${!ev.is_active ? 'กิจกรรมนี้ปิดรับลงทะเบียนแล้ว' : 'ที่นั่งเต็มแล้ว'}</span>`;
+      }
+
+      renderDynamicFields(ev.fields_config || []);
+
+      loadingBox.classList.add('hidden');
+      contentBox.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function renderDynamicFields(fields) {
+      const container = document.getElementById('dynamic-fields-container');
+      if (!fields || fields.length === 0) {
+        container.innerHTML = '<p class="text-xs text-slate-400">ไม่มีฟิลด์ที่ต้องกรอก</p>';
+        return;
+      }
+
+      container.innerHTML = fields.map(f => {
+        const reqStar = f.required ? '<span class="text-red-500 ml-0.5">*</span>' : '';
+        const placeholder = f.placeholder || '';
+        let inputHtml = '';
+
+        if (f.type === 'textarea') {
+          inputHtml = `<textarea name="${f.name}" id="field_${f.name}" rows="3" ${f.required ? 'required' : ''} placeholder="${placeholder}" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none font-sarabun"></textarea>`;
+        } else if (f.type === 'select') {
+          const opts = (f.options || []).map(opt => `<option value="${opt}">${opt}</option>`).join('');
+          inputHtml = `<select name="${f.name}" id="field_${f.name}" ${f.required ? 'required' : ''} class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-white"><option value="">-- กรุณาเลือก --</option>${opts}</select>`;
+        } else if (f.type === 'radio') {
+          const radios = (f.options || []).map((opt, i) => `
+            <label class="inline-flex items-center space-x-2 text-xs text-slate-700 bg-slate-50 hover:bg-slate-100 px-3.5 py-2 rounded-lg border border-slate-200 cursor-pointer transition">
+              <input type="radio" name="${f.name}" value="${opt}" ${f.required && i === 0 ? 'required' : ''} class="w-4 h-4 text-indigo-600 focus:ring-indigo-500">
+              <span>${opt}</span>
+            </label>
+          `).join('');
+          inputHtml = `<div class="flex flex-wrap gap-2 pt-1">${radios}</div>`;
+        } else if (f.type === 'checkbox') {
+          const checks = (f.options || []).map(opt => `
+            <label class="inline-flex items-center space-x-2 text-xs text-slate-700 bg-slate-50 hover:bg-slate-100 px-3.5 py-2 rounded-lg border border-slate-200 cursor-pointer transition">
+              <input type="checkbox" name="${f.name}[]" value="${opt}" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500">
+              <span>${opt}</span>
+            </label>
+          `).join('');
+          inputHtml = `<div class="flex flex-wrap gap-2 pt-1">${checks}</div>`;
+        } else {
+          inputHtml = `<input type="${f.type}" name="${f.name}" id="field_${f.name}" ${f.required ? 'required' : ''} placeholder="${placeholder}" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">`;
+        }
+
+        return `
+          <div>
+            <label for="field_${f.name}" class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
+              ${f.label} ${reqStar}
+            </label>
+            ${inputHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    const regForm = document.getElementById('public-registration-form');
+    const formErrorBox = document.getElementById('form-error-box');
+    const formErrorText = document.getElementById('form-error-text');
+    const btnSubmit = document.getElementById('btn-submit-registration');
+
+    regForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      formErrorBox.classList.add('hidden');
+      btnSubmit.disabled = true;
+      btnSubmit.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>กำลังบันทึกข้อมูล...</span>';
+      lucide.createIcons();
+
+      const formDataObj = {};
+      const nativeFormData = new FormData(regForm);
+
+      for (const [key, value] of nativeFormData.entries()) {
+        if (key.endsWith('[]')) {
+          const cleanKey = key.slice(0, -2);
+          if (!formDataObj[cleanKey]) formDataObj[cleanKey] = [];
+          formDataObj[cleanKey].push(value);
+        } else {
+          formDataObj[key] = value;
+        }
+      }
+
+      for (const k of Object.keys(formDataObj)) {
+        if (Array.isArray(formDataObj[k])) {
+          formDataObj[k] = formDataObj[k].join(', ');
+        }
+      }
+
+      google.script.run
+        .withSuccessHandler(res => {
+          if (res && res.success && res.registration_code) {
+            window.location.href = `${SCRIPT_URL}?page=ticket&code=${encodeURIComponent(res.registration_code)}`;
+          } else {
+            formErrorBox.classList.remove('hidden');
+            formErrorText.textContent = (res && res.message) ? res.message : 'เกิดข้อผิดพลาดในการลงทะเบียน';
+            btnSubmit.disabled = false;
+            btnSubmit.innerHTML = '<i data-lucide="check-circle" class="w-4 h-4"></i><span>ยืนยันการลงทะเบียน</span>';
+            lucide.createIcons();
+          }
+        })
+        .withFailureHandler(err => {
+          formErrorBox.classList.remove('hidden');
+          formErrorText.textContent = 'เกิดข้อผิดพลาด: ' + (err.message || err);
+          btnSubmit.disabled = false;
+          btnSubmit.innerHTML = '<i data-lucide="check-circle" class="w-4 h-4"></i><span>ยืนยันการลงทะเบียน</span>';
+          lucide.createIcons();
+        })
+        .apiRegisterEvent(targetSlug, formDataObj);
+    });
+
+    initPage();
+  </script>
+</body>
+</html>

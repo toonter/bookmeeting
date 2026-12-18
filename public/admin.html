@@ -1,0 +1,2338 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ระบบจัดการหลังบ้านผู้ดูแลระบบ (Admin) | ระบบลงทะเบียน</title>
+  <!-- ฟอนต์ภาษาไทย Prompt และ Sarabun -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- QRCode.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    body {
+      font-family: 'Prompt', 'Sarabun', sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 min-h-screen text-slate-800 flex flex-col">
+
+  <!-- แถบนำทางด้านบน (Admin Navbar) -->
+  <header class="bg-slate-900 text-white sticky top-0 z-40 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <a href="/admin" class="flex items-center space-x-2.5">
+          <div class="w-9 h-9 rounded-lg bg-indigo-500 flex items-center justify-center text-white shadow">
+            <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h1 class="text-base font-bold tracking-tight">ระบบจัดการหลังบ้าน (Admin)</h1>
+            <p class="text-xs text-indigo-300">ระบบลงทะเบียนการเข้าอบรมและประชุม</p>
+          </div>
+        </a>
+      </div>
+
+      <div class="flex items-center space-x-3">
+        <a href="/" target="_blank" class="text-xs text-slate-300 hover:text-white flex items-center space-x-1 px-3 py-1.5 rounded-lg hover:bg-slate-800 transition">
+          <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+          <span>ดูหน้าเว็บหลัก</span>
+        </a>
+        <div class="h-4 w-px bg-slate-700"></div>
+
+        <!-- ปุ่มจัดการผู้ใช้งาน (สำหรับ Admin เท่านั้น) -->
+        <button type="button" id="btn-open-user-mgmt" class="hidden px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white flex items-center space-x-1.5 transition shadow-xs">
+          <i data-lucide="users" class="w-3.5 h-3.5"></i>
+          <span>จัดการผู้ใช้งาน</span>
+        </button>
+
+        <div class="flex items-center space-x-2 text-xs">
+          <span id="user-status-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="user-display-name" class="font-medium text-slate-200">admin</span>
+          <span id="user-role-badge" class="text-[10px] bg-slate-800 text-indigo-300 px-2 py-0.5 rounded-md border border-slate-700">Admin</span>
+        </div>
+        <button id="btn-logout" class="text-xs bg-red-600/80 hover:bg-red-600 text-white px-3 py-1.5 rounded-lg transition flex items-center space-x-1">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          <span>ออกจากระบบ</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- เนื้อหาหลัก (Main Content) -->
+  <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    
+    <!-- สถิติภาพรวม (Overview KPI Cards) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+      <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center space-x-4">
+        <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center flex-shrink-0">
+          <i data-lucide="calendar" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">กิจกรรมทั้งหมด</p>
+          <h3 id="stat-total-events" class="text-2xl font-bold text-slate-900 mt-0.5">0</h3>
+        </div>
+      </div>
+
+      <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center space-x-4">
+        <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
+          <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">กำลังเปิดรับสมัคร</p>
+          <h3 id="stat-active-events" class="text-2xl font-bold text-emerald-600 mt-0.5">0</h3>
+        </div>
+      </div>
+
+      <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center space-x-4">
+        <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0">
+          <i data-lucide="users" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">ยอดผู้ลงทะเบียนรวม</p>
+          <h3 id="stat-total-registered" class="text-2xl font-bold text-slate-900 mt-0.5">0</h3>
+        </div>
+      </div>
+
+      <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center space-x-4">
+        <div class="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center flex-shrink-0">
+          <i data-lucide="user-check" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">เช็คชื่อเข้าร่วมแล้ว</p>
+          <h3 id="stat-total-checked-in" class="text-2xl font-bold text-purple-600 mt-0.5">0</h3>
+        </div>
+      </div>
+    </div>
+
+    <!-- แถบหัวข้อและปุ่มสร้างกิจกรรม -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+      <div>
+        <h2 class="text-xl font-bold text-slate-900">จัดการไซต์กิจกรรมและการอบรม-ประชุม</h2>
+        <p class="text-xs text-slate-500 mt-0.5 font-sarabun">สร้างไซต์กิจกรรม ตั้งค่าข้อมูล และออกแบบฟอร์มลงทะเบียนตามที่ต้องการ</p>
+      </div>
+
+      <button id="btn-open-create-modal" class="inline-flex items-center space-x-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-medium text-sm shadow-sm transition">
+        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+        <span>สร้างกิจกรรมใหม่ / ออกแบบฟอร์ม</span>
+      </button>
+    </div>
+
+    <!-- รายการกิจกรรม (Event List) -->
+    <div id="events-list-container" class="space-y-4">
+      <div class="text-center py-12 bg-white rounded-2xl border border-slate-200">
+        <i data-lucide="loader-2" class="w-8 h-8 text-indigo-600 mx-auto animate-spin mb-2"></i>
+        <p class="text-xs text-slate-500">กำลังโหลดรายการกิจกรรม...</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- โมดอลสร้าง/แก้ไขกิจกรรม และ Form Builder (Modal) -->
+  <div id="event-modal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      
+      <!-- หัวโมดอล -->
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-8 h-8 rounded-lg bg-indigo-500 flex items-center justify-center text-white">
+            <i data-lucide="file-edit" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 id="modal-title" class="text-base font-bold">สร้างกิจกรรมใหม่และออกแบบแบบฟอร์ม</h3>
+            <p class="text-xs text-slate-400">กำหนดข้อมูลการอบรม/ประชุม และระบุช่องข้อมูลที่ต้องการให้ผู้ลงทะเบียนกรอก</p>
+          </div>
+        </div>
+        <button id="btn-close-modal" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- ตัวฟอร์มในโมดอล สลับแท็บได้ -->
+      <div class="flex-grow overflow-y-auto p-6 space-y-6">
+        
+        <!-- แถบสลับขั้นตอน -->
+        <div class="flex border-b border-slate-200 space-x-6 text-sm font-semibold">
+          <button type="button" id="tab-btn-info" class="pb-3 text-indigo-600 border-b-2 border-indigo-600 flex items-center space-x-2">
+            <i data-lucide="info" class="w-4 h-4"></i>
+            <span>1. ข้อมูลการอบรม / ประชุม</span>
+          </button>
+          <button type="button" id="tab-btn-form" class="pb-3 text-slate-400 hover:text-slate-700 flex items-center space-x-2">
+            <i data-lucide="sliders" class="w-4 h-4"></i>
+            <span>2. ออกแบบฟอร์มลงทะเบียน (Form Builder)</span>
+          </button>
+        </div>
+
+        <form id="event-editor-form">
+          <input type="hidden" id="edit-event-id" value="">
+
+          <!-- แท็บที่ 1: ข้อมูลทั่วไปของกิจกรรม -->
+          <div id="tab-content-info" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div class="md:col-span-2">
+                <div class="flex items-center justify-between mb-1">
+                  <label class="block text-xs font-semibold text-slate-700 uppercase">ชื่อหัวข้อการอบรมหรือการประชุม <span class="text-red-500">*</span></label>
+                  <button type="button" id="btn-quick-gen-banner"
+                    class="px-2.5 py-0.5 bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white rounded-lg text-[11px] font-bold shadow-xs flex items-center space-x-1.5 transition"
+                    title="จับข้อความจากชื่อกิจกรรมเพื่อสร้างภาพแบนเนอร์">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5 animate-pulse"></i>
+                    <span>✨ เจนภาพแบนเนอร์ด้วย AI</span>
+                  </button>
+                </div>
+                <input type="text" id="ev-title" required placeholder="เช่น โครงการฝึกอบรมการใช้งาน AI ในการทำงาน"
+                  class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">ประเภทกิจกรรม</label>
+                <select id="ev-type" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                  <option value="training">การอบรม (Training / Workshop)</option>
+                  <option value="meeting">การประชุม (Meeting / Seminar)</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">คำอธิบายรายละเอียดกิจกรรม</label>
+              <textarea id="ev-desc" rows="2" placeholder="ระบุรายละเอียด วัตถุประสงค์ หรือสิ่งที่ผู้เข้าร่วมต้องเตรียมตัว..."
+                class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none font-sarabun"></textarea>
+            </div>
+
+            <!-- กล่องจัดการและสร้างภาพแบนเนอร์ (Event Banner Generator Section) -->
+            <div class="p-4 bg-gradient-to-br from-indigo-50/80 via-purple-50/40 to-slate-50 rounded-2xl border border-indigo-100/90 space-y-3">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <div class="flex items-center space-x-2">
+                    <div class="w-6 h-6 rounded-lg bg-indigo-600 text-white flex items-center justify-center shadow-2xs">
+                      <i data-lucide="image" class="w-3.5 h-3.5"></i>
+                    </div>
+                    <h4 class="text-xs font-bold text-slate-900">ภาพแบนเนอร์ประกอบฟอร์ม (Event Banner)</h4>
+                    <span class="text-[10px] bg-purple-100 text-purple-700 font-semibold px-2 py-0.5 rounded-full border border-purple-200">AI Powered</span>
+                  </div>
+                  <p class="text-[11px] text-slate-500 font-sarabun mt-0.5">ระบบจะจับข้อความจากชื่อกิจกรรมและรายละเอียด มาวิเคราะห์และสร้างภาพแบนเนอร์ที่เข้ากับเนื้อหาโดยอัตโนมัติ</p>
+                </div>
+
+                <!-- ปุ่มเลือกรูปแบบการสร้าง -->
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" id="btn-gen-canvas-banner"
+                    class="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-xs flex items-center space-x-1.5 transition">
+                    <i data-lucide="palette" class="w-3.5 h-3.5"></i>
+                    <span>🎨 สร้างกราฟิกแคนวาส</span>
+                  </button>
+
+                  <button type="button" id="btn-gen-ai-banner"
+                    class="px-2.5 py-1.5 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-xl text-xs font-semibold shadow-xs flex items-center space-x-1.5 transition">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5 animate-pulse"></i>
+                    <span>🤖 เจนภาพ AI (Pollinations)</span>
+                  </button>
+
+                  <button type="button" id="btn-random-banner-style"
+                    class="px-2 py-1.5 bg-white hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-medium border border-slate-200 shadow-2xs flex items-center space-x-1 transition" title="สุ่มเปลี่ยนชุดสีและดีไซน์กราฟิก">
+                    <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+                    <span>สุ่มสไตล์</span>
+                  </button>
+
+                  <button type="button" id="btn-toggle-custom-url"
+                    class="px-2 py-1.5 bg-white hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-medium border border-slate-200 shadow-2xs flex items-center space-x-1 transition" title="ใส่ลิงก์รูปภาพเอง">
+                    <i data-lucide="link" class="w-3.5 h-3.5"></i>
+                    <span>ใส่ URL</span>
+                  </button>
+
+                  <button type="button" id="btn-clear-banner"
+                    class="px-2 py-1.5 bg-white hover:bg-red-50 text-red-600 rounded-xl text-xs font-medium border border-slate-200 shadow-2xs flex items-center space-x-1 transition" title="ลบภาพแบนเนอร์">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- แถบกรอก URL ด้วยตนเอง -->
+              <div id="custom-banner-url-box" class="hidden flex items-center space-x-2 pt-1">
+                <input type="text" id="custom-banner-url-input" placeholder="วางลิงก์รูปภาพ (เช่น https://example.com/banner.jpg หรือ Data URL)..."
+                  class="flex-grow px-3 py-1.5 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-indigo-500 font-mono">
+                <button type="button" id="btn-apply-custom-url" class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold flex-shrink-0">
+                  ใช้งานรูปนี้
+                </button>
+              </div>
+
+              <!-- ข้อความคีย์เวิร์ดที่จับได้ -->
+              <div id="banner-tags-container" class="flex flex-wrap items-center gap-2 text-[11px] font-sarabun text-slate-500">
+                <span class="font-semibold text-slate-700">หมวดธีมที่วิเคราะห์ได้:</span>
+                <span id="banner-theme-badge" class="px-2.5 py-0.5 rounded-lg bg-white border border-slate-200 text-indigo-700 font-bold shadow-2xs">-</span>
+                <span id="banner-keywords-list" class="text-slate-400 font-mono text-[10px]">(พิมพ์ชื่อกิจกรรมเพื่อจับคีย์เวิร์ด)</span>
+              </div>
+
+              <!-- กรอบแสดงตัวอย่างแบนเนอร์ -->
+              <div class="relative w-full rounded-2xl overflow-hidden border-2 border-dashed border-indigo-200 bg-slate-900/5 aspect-[2.6/1] flex items-center justify-center group shadow-xs">
+                <img id="banner-preview-img" src="" alt="Banner Preview" class="hidden w-full h-full object-cover">
+                <canvas id="banner-gen-canvas" width="1200" height="480" class="hidden"></canvas>
+
+                <div id="banner-gen-loading" class="hidden absolute inset-0 bg-slate-900/75 backdrop-blur-xs flex flex-col items-center justify-center text-white z-10">
+                  <i data-lucide="loader-2" class="w-8 h-8 animate-spin text-purple-400 mb-2"></i>
+                  <p class="text-xs font-bold text-white">กำลังสร้างภาพประกอบแบนเนอร์ด้วย AI...</p>
+                  <p id="banner-gen-status-text" class="text-[11px] text-slate-300 font-sarabun mt-1">จับข้อความ วิเคราะห์ธีม และประมวลผลกราฟิก</p>
+                </div>
+
+                <div id="banner-preview-empty" class="text-center p-6 text-slate-400">
+                  <i data-lucide="image-plus" class="w-8 h-8 mx-auto mb-2 text-indigo-400"></i>
+                  <p class="text-xs font-semibold text-slate-600">ยังไม่มีภาพแบนเนอร์</p>
+                  <p class="text-[11px] text-slate-400 font-sarabun mt-0.5">กดปุ่ม <strong>"✨ เจนภาพแบนเนอร์ด้วย AI"</strong> หรือ <strong>"🎨 สร้างกราฟิกแคนวาส"</strong> เพื่อสร้างภาพจากชื่อกิจกรรมอัตโนมัติ</p>
+                </div>
+
+                <div id="banner-status-badge" class="hidden absolute bottom-2 right-2 bg-slate-900/80 backdrop-blur-xs text-white text-[10px] px-2.5 py-1 rounded-lg flex items-center space-x-1 font-mono">
+                  <i data-lucide="check-circle" class="w-3 h-3 text-emerald-400"></i>
+                  <span>1200 x 480 px</span>
+                </div>
+              </div>
+
+              <input type="hidden" id="ev-banner-image" value="">
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">วันที่จัดกิจกรรม</label>
+                <input type="date" id="ev-start-date" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">เวลาเริ่มงาน</label>
+                <input type="time" id="ev-start-time" value="09:00" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">วันที่สิ้นสุด</label>
+                <input type="date" id="ev-end-date" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">เวลาสิ้นสุด</label>
+                <input type="time" id="ev-end-time" value="16:30" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div class="md:col-span-2">
+                <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">สถานที่จัดงาน / ห้องประชุม / ลิงก์ออนไลน์</label>
+                <input type="text" id="ev-location" placeholder="เช่น ห้องประชุมสัมมนา 1 หรือ ลิงก์ Zoom Meeting"
+                  class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">จำนวนรับสมัครสูงสุด (0 = ไม่จำกัด)</label>
+                <input type="number" id="ev-max-seats" value="50" min="0"
+                  class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">รหัสลิงก์เฉพาะ (URL Slug)</label>
+                <div class="flex items-center">
+                  <span class="inline-flex items-center px-3 py-2 rounded-l-lg border border-r-0 border-slate-300 bg-slate-100 text-slate-500 text-xs">/register/</span>
+                  <input type="text" id="ev-slug" placeholder="ai-training-2026"
+                    class="w-full px-3 py-2 rounded-r-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1">ใช้ตัวอักษรภาษาอังกฤษ ตัวเลข หรือขีดกลาง (หากเว้นว่าง ระบบจะสร้างให้อัตโนมัติ)</p>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">สถานะการเปิดรับสมัคร</label>
+                <select id="ev-status" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500">
+                  <option value="1">เปิดรับสมัคร (Active)</option>
+                  <option value="0">ปิดรับสมัครชั่วคราว (Closed)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- แท็บที่ 2: ออกแบบฟอร์ม (Form Builder) -->
+          <div id="tab-content-form" class="hidden space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-200 gap-2">
+              <div>
+                <h4 class="text-sm font-bold text-slate-900">กำหนดรายการข้อมูลที่ต้องการให้ผู้ลงทะเบียนกรอก</h4>
+                <p class="text-xs text-slate-500 font-sarabun">ท่านสามารถเพิ่ม ลบ หรือจัดลำดับช่องข้อมูลในแบบฟอร์มได้อิสระ</p>
+              </div>
+              <!-- ปุ่มโหลดเทมเพลตมาตรฐาน -->
+              <div class="flex items-center space-x-2 flex-wrap gap-y-1">
+                <button type="button" id="btn-add-internal-group" class="px-2.5 py-1.5 text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold rounded-lg transition border border-indigo-200 flex items-center space-x-1 shadow-2xs">
+                  <i data-lucide="building-2" class="w-3.5 h-3.5"></i>
+                  <span>+ กลุ่มงานภายใน</span>
+                </button>
+                <button type="button" id="btn-open-school-modal" class="px-2.5 py-1.5 text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold rounded-lg transition border border-emerald-200 flex items-center space-x-1 shadow-2xs">
+                  <i data-lucide="graduation-cap" class="w-3.5 h-3.5"></i>
+                  <span>+ โรงเรียนในสังกัด (101 รร.)</span>
+                </button>
+                <button type="button" id="btn-load-preset-training" class="px-2.5 py-1.5 text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">
+                  เทมเพลตฟอร์มอบรม
+                </button>
+                <button type="button" id="btn-load-preset-meeting" class="px-2.5 py-1.5 text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">
+                  เทมเพลตฟอร์มประชุม
+                </button>
+              </div>
+            </div>
+
+            <!-- รายการช่องข้อมูลปัจจุบัน -->
+            <div id="fields-list" class="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+              <!-- Rendered dynamic fields -->
+            </div>
+
+            <!-- กล่องเพิ่มช่องข้อมูลใหม่ -->
+            <div class="p-4 bg-slate-50 rounded-xl border border-dashed border-slate-300 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-800 flex items-center space-x-1.5">
+                  <i data-lucide="plus" class="w-4 h-4 text-indigo-600"></i>
+                  <span>เพิ่มช่องข้อมูลใหม่ในแบบฟอร์ม</span>
+                </span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-600 mb-1">ชื่อช่องข้อมูล (Label) <span class="text-red-500">*</span></label>
+                  <input type="text" id="new-field-label" placeholder="เช่น อาหารที่แพ้ หรือ ตำแหน่ง"
+                    class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:ring-1 focus:ring-indigo-500">
+                </div>
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-600 mb-1">ประเภทช่องข้อมูล</label>
+                  <select id="new-field-type" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:ring-1 focus:ring-indigo-500">
+                    <option value="text">ข้อความสั้น (Text)</option>
+                    <option value="textarea">ข้อความยาว (Textarea)</option>
+                    <option value="select">รายการเลือก (Dropdown)</option>
+                    <option value="radio">เลือกข้อเดียว (Radio)</option>
+                    <option value="checkbox">เลือกหลายข้อ (Checkbox)</option>
+                    <option value="email">อีเมล (Email)</option>
+                    <option value="tel">เบอร์โทรศัพท์ (Tel)</option>
+                    <option value="number">ตัวเลข (Number)</option>
+                    <option value="date">วันที่ (Date)</option>
+                  </select>
+                </div>
+                <div class="flex items-end">
+                  <label class="inline-flex items-center space-x-2 text-xs text-slate-700 pb-2 cursor-pointer">
+                    <input type="checkbox" id="new-field-required" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500">
+                    <span>จำเป็นต้องกรอก (Required)</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- ช่องระบุตัวเลือกกรณีเลือก select / radio / checkbox -->
+              <div id="new-field-options-box" class="hidden">
+                <label class="block text-[11px] font-medium text-slate-600 mb-1">ตัวเลือก (คั่นแต่ละตัวเลือกด้วยเครื่องหมายจุลภาค , หรือขึ้นบรรทัดใหม่)</label>
+                <input type="text" id="new-field-options" placeholder="เช่น ทั่วไป, มังสวิรัติ, ฮาลาล, เจ"
+                  class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:ring-1 focus:ring-indigo-500">
+              </div>
+
+              <div class="flex justify-end">
+                <button type="button" id="btn-add-field" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold flex items-center space-x-1.5 transition">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                  <span>บันทึกช่องข้อมูลนี้</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- ท้ายโมดอล (Footer buttons) -->
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+        <button type="button" id="btn-cancel-modal" class="px-4 py-2 text-xs font-medium text-slate-600 hover:text-slate-800 bg-white border border-slate-300 rounded-lg hover:bg-slate-100 transition">
+          ยกเลิก
+        </button>
+
+        <div class="flex items-center space-x-2">
+          <button type="button" id="btn-next-step" class="px-4 py-2 text-xs font-medium text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition">
+            ถัดไป: กำหนดฟอร์ม &rarr;
+          </button>
+          <button type="button" id="btn-save-event" class="px-5 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow transition flex items-center space-x-1.5">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span>บันทึกกิจกรรม</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal สำหรับเลือกโรงเรียนในสังกัด (101 โรงเรียน) -->
+  <div id="school-picker-modal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      
+      <!-- ส่วนหัว Modal -->
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
+        <div class="flex items-center space-x-3">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500 text-white flex items-center justify-center shadow">
+            <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-sm sm:text-base font-bold">เลือกโรงเรียนในสังกัด (Form Builder)</h3>
+            <p class="text-[11px] text-slate-400 font-sarabun">ติ๊กเลือกโรงเรียนที่ต้องการเปิดรับ หรือคลิกเลือกทั้งหมด (101 โรงเรียน)</p>
+          </div>
+        </div>
+        <button type="button" id="btn-close-school-modal" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- แถบค้นหา และปุ่มเลือกทั้งหมด/ยกเลิกทั้งหมด -->
+      <div class="p-4 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="relative w-full sm:w-80">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+          <input type="text" id="school-search-input" placeholder="พิมพ์ค้นหาชื่อโรงเรียน..."
+            class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+        </div>
+
+        <div class="flex items-center space-x-2 w-full sm:w-auto justify-between sm:justify-end">
+          <button type="button" id="btn-select-all-schools" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-xs transition flex items-center space-x-1">
+            <i data-lucide="check-square" class="w-3.5 h-3.5"></i>
+            <span>เลือกทั้งหมด</span>
+          </button>
+          <button type="button" id="btn-deselect-all-schools" class="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-xs font-semibold transition">
+            ยกเลิกทั้งหมด
+          </button>
+          <span class="text-xs font-bold text-emerald-800 bg-emerald-100 px-3 py-1.5 rounded-xl border border-emerald-300 flex items-center space-x-1">
+            <span>เลือก:</span>
+            <strong id="school-selected-count" class="text-emerald-950 font-bold">101</strong>
+            <span class="text-slate-500">/ 101</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- รายการ Checkbox โรงเรียนแบบ Grid 3 คอลัมน์ -->
+      <div class="flex-grow overflow-y-auto p-4 sm:p-6 bg-slate-50/50">
+        <div id="schools-checkbox-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          <!-- Rendered via JS -->
+        </div>
+      </div>
+
+      <!-- ส่วนท้าย Modal -->
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <label class="text-xs flex items-center space-x-2 cursor-pointer font-medium text-slate-700">
+          <input type="checkbox" id="school-field-required" checked class="rounded text-emerald-600 w-4 h-4 focus:ring-emerald-500">
+          <span>จำเป็นต้องเลือกโรงเรียนในการลงทะเบียน (Required)</span>
+        </label>
+        
+        <div class="flex items-center space-x-2 justify-end">
+          <button type="button" id="btn-cancel-school-modal" class="px-4 py-2 text-xs text-slate-600 bg-white border border-slate-300 rounded-xl hover:bg-slate-100 transition">
+            ยกเลิก
+          </button>
+          <button type="button" id="btn-confirm-add-schools" class="px-5 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-md transition flex items-center space-x-1.5">
+            <i data-lucide="check-circle" class="w-4 h-4"></i>
+            <span>ยืนยันและนำเข้าแบบฟอร์ม</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal แสดง QR Code และลิงก์ลงทะเบียน -->
+  <div id="qrcode-modal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden text-center animate-in fade-in zoom-in-95 duration-150">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div class="flex items-center space-x-2">
+          <i data-lucide="qr-code" class="w-5 h-5 text-emerald-400"></i>
+          <h3 class="text-sm font-bold">QR Code & ลิงก์ลงทะเบียน</h3>
+        </div>
+        <button type="button" onclick="closeQrModal()" class="text-slate-400 hover:text-white p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div>
+          <h4 id="qr-modal-event-title" class="text-sm font-bold text-slate-900 line-clamp-2">ชื่อกิจกรรม</h4>
+          <p class="text-[11px] text-slate-500 font-sarabun mt-0.5">สแกน QR Code หรือใช้ลิงก์ด้านล่างเพื่อเปิดหน้าลงทะเบียน</p>
+        </div>
+
+        <div class="flex justify-center my-2">
+          <div class="p-4 bg-white rounded-2xl border-2 border-slate-100 shadow-sm inline-block">
+            <div id="qr-modal-canvas-box" class="flex justify-center items-center w-[210px] h-[210px]"></div>
+          </div>
+        </div>
+
+        <div class="text-left">
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">ลิงก์เปิดรับลงทะเบียน (URL)</label>
+          <div class="flex items-center space-x-1.5">
+            <input type="text" id="qr-modal-link-input" readonly class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 font-mono select-all focus:outline-none">
+            <button type="button" id="btn-qr-modal-copy" class="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold flex items-center space-x-1 flex-shrink-0 transition">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span>คัดลอก</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-2">
+          <button type="button" id="btn-qr-modal-download" class="w-full py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold flex items-center justify-center space-x-1.5 shadow-xs transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>ดาวน์โหลด QR (PNG)</span>
+          </button>
+          <button type="button" id="btn-qr-modal-open-link" class="w-full py-2.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold flex items-center justify-center space-x-1.5 transition">
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            <span>เปิดหน้าลงทะเบียน</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal แจ้งเตือนเมื่อสร้าง/แก้ไขกิจกรรมสำเร็จ พร้อมแสดงลิงก์และ QR Code ทันที -->
+  <div id="post-save-modal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden text-center">
+      <div class="p-6 space-y-4">
+        <div class="w-14 h-14 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto shadow-xs">
+          <i data-lucide="check-circle" class="w-8 h-8"></i>
+        </div>
+        <div>
+          <h3 id="post-save-heading" class="text-base font-bold text-slate-900">บันทึกกิจกรรมเรียบร้อยแล้ว!</h3>
+          <p class="text-xs text-slate-500 font-sarabun mt-1">ระบบได้สร้างทั้งลิงก์การกรอกข้อมูลและ QR Code ให้คุณเรียบร้อยแล้ว:</p>
+        </div>
+
+        <div class="flex justify-center my-1">
+          <div class="p-3 bg-white rounded-2xl border border-slate-200 shadow-2xs">
+            <div id="post-save-qr-box" class="w-[180px] h-[180px] flex items-center justify-center"></div>
+          </div>
+        </div>
+
+        <div class="text-left">
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">ลิงก์ลงทะเบียน</label>
+          <div class="flex items-center space-x-1.5">
+            <input type="text" id="post-save-link-input" readonly class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 font-mono select-all">
+            <button type="button" id="btn-post-save-copy" class="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold flex items-center space-x-1 flex-shrink-0">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span>คัดลอก</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-2">
+          <button type="button" id="btn-post-save-download-qr" class="w-full py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold flex items-center justify-center space-x-1.5">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>ดาวน์โหลด QR Code</span>
+          </button>
+          <button type="button" onclick="closePostSaveModal()" class="w-full py-2.5 px-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold">
+            ตกลง / ปิดหน้าต่าง
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal จัดการผู้ใช้งานและกำหนดสิทธิ์ (User Management - Admin Only) -->
+  <div id="user-mgmt-modal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white">
+            <i data-lucide="users-cog" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold">ระบบจัดการผู้ใช้งานและกำหนดสิทธิ์</h3>
+            <p class="text-[11px] text-slate-300">Admin กำหนด User/Password สำหรับ Staff สร้างกิจกรรมและออกแบบฟอร์ม</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeUserMgmtModal()" class="text-slate-400 hover:text-white p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-indigo-50/70 border border-indigo-100 rounded-2xl">
+          <div class="text-xs text-indigo-950 font-sarabun">
+            <p class="font-bold text-indigo-900">ข้อกำหนดสิทธิ์การใช้งาน (Role Permissions):</p>
+            <p class="text-[11px] text-indigo-700 mt-0.5">• <strong>Admin:</strong> สิทธิ์สูงสุด ดูแลจัดการผู้ใช้งาน และแก้ไข/ลบได้ทุกกิจกรรม</p>
+            <p class="text-[11px] text-indigo-700">• <strong>Staff:</strong> สามารถสร้างกิจกรรม/ออกแบบฟอร์มได้ โดยจะแก้ไข/ลบ และมองเห็นเฉพาะกิจกรรมที่ตนเองสร้างเท่านั้น</p>
+          </div>
+          <button type="button" id="btn-open-create-user" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold flex items-center space-x-1.5 shadow-xs flex-shrink-0 transition">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            <span>+ เพิ่มผู้ใช้งานใหม่</span>
+          </button>
+        </div>
+
+        <div class="border border-slate-200 rounded-2xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-100 text-slate-600 uppercase font-bold text-[10px] tracking-wider border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-3">ชื่อผู้ใช้ (User)</th>
+                  <th class="px-4 py-3">ชื่อ-นามสกุล / แผนก</th>
+                  <th class="px-4 py-3">สิทธิ์ (Role)</th>
+                  <th class="px-4 py-3">สถานะ</th>
+                  <th class="px-4 py-3 text-center">กิจกรรมที่สร้าง</th>
+                  <th class="px-4 py-3 text-right">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="user-mgmt-table-body" class="divide-y divide-slate-100 font-sarabun text-slate-700">
+                <!-- Rendered via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 text-right">
+        <button type="button" onclick="closeUserMgmtModal()" class="px-4 py-2 bg-white border border-slate-300 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-100 transition">
+          ปิดหน้าต่าง
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal ฟอร์มเพิ่ม/แก้ไขผู้ใช้งาน (User Form Modal) -->
+  <div id="user-form-modal" class="fixed inset-0 z-55 hidden overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <h3 id="user-form-modal-title" class="text-sm font-bold">เพิ่มผู้ใช้งานใหม่</h3>
+        <button type="button" onclick="closeUserFormModal()" class="text-slate-400 hover:text-white p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="user-editor-form" class="p-6 space-y-4 text-xs">
+        <input type="hidden" id="uf-id" value="">
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">ชื่อผู้ใช้งาน (User / Login) <span class="text-red-500">*</span></label>
+          <input type="text" id="uf-username" required placeholder="เช่น staff_ict หรือ user01 (ภาษาอังกฤษ/ตัวเลข)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-indigo-500 font-mono">
+          <p class="text-[10px] text-slate-400 font-sarabun mt-1">ใช้สำหรับเข้าสู่ระบบ</p>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">รหัสผ่าน (Password) <span class="text-red-500">*</span></label>
+          <input type="text" id="uf-password" required placeholder="กำหนดรหัสผ่าน" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-indigo-500 font-mono">
+          <p id="uf-password-hint" class="text-[10px] text-slate-400 font-sarabun mt-1">กำหนดรหัสผ่านให้ผู้ใช้งาน</p>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">ชื่อ-นามสกุล หรือ หน่วยงาน <span class="text-red-500">*</span></label>
+          <input type="text" id="uf-name" required placeholder="เช่น สมชาย ใจดี (กลุ่มนโยบายและแผน)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-indigo-500">
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">กำหนดสิทธิ์การใช้งาน (Role)</label>
+          <select id="uf-role" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs bg-white focus:ring-2 focus:ring-indigo-500">
+            <option value="staff">Staff (ผู้ใช้งาน สร้างกิจกรรม/ออกแบบฟอร์ม - ดูแลเฉพาะของตนเอง)</option>
+            <option value="admin">Admin (ผู้ดูแลระบบ - จัดการได้ทุกกิจกรรมและจัดการผู้ใช้)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">สถานะบัญชี</label>
+          <select id="uf-status" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs bg-white focus:ring-2 focus:ring-indigo-500">
+            <option value="1">เปิดใช้งาน (Active)</option>
+            <option value="0">ระงับการใช้งานชั่วคราว (Suspended)</option>
+          </select>
+        </div>
+
+        <div id="uf-err-msg" class="hidden text-xs text-red-600 bg-red-50 p-2.5 rounded-xl border border-red-200"></div>
+
+        <div class="flex items-center justify-end space-x-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeUserFormModal()" class="px-4 py-2 bg-white border border-slate-300 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-100 transition">
+            ยกเลิก
+          </button>
+          <button type="submit" id="btn-save-user-submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-xs transition flex items-center space-x-1.5">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span>บันทึกข้อมูลผู้ใช้งาน</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // ตรวจสอบความถูกต้องของ Token
+    const token = localStorage.getItem('admin_token');
+    if (!token) {
+      window.location.href = '/#admin-section';
+    }
+
+    let currentUser = null;
+    try {
+      const saved = localStorage.getItem('admin_user');
+      if (saved) currentUser = JSON.parse(saved);
+    } catch(e) {}
+
+    function initUserNav() {
+      if (!currentUser) return;
+      document.getElementById('user-display-name').textContent = currentUser.name || currentUser.username;
+      
+      const badge = document.getElementById('user-role-badge');
+      const dot = document.getElementById('user-status-dot');
+      const btnMgmt = document.getElementById('btn-open-user-mgmt');
+
+      if (currentUser.role === 'admin') {
+        badge.textContent = 'Admin (ผู้ดูแลระบบ)';
+        badge.className = 'text-[10px] bg-indigo-900/60 text-indigo-300 px-2 py-0.5 rounded-md border border-indigo-700/60 font-semibold';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        btnMgmt.classList.remove('hidden');
+      } else {
+        badge.textContent = 'Staff (ผู้สร้างกิจกรรม)';
+        badge.className = 'text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded-md border border-slate-700 font-semibold';
+        dot.className = 'w-2 h-2 rounded-full bg-blue-400';
+        btnMgmt.classList.add('hidden');
+      }
+      lucide.createIcons();
+    }
+    initUserNav();
+
+    // ฟังก์ชันจัดการออกจากระบบ
+    document.getElementById('btn-logout').addEventListener('click', () => {
+      fetch('/api/auth/logout', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` }
+      }).finally(() => {
+        localStorage.removeItem('admin_token');
+        localStorage.removeItem('admin_user');
+        window.location.href = '/';
+      });
+    });
+
+    // เริ่มต้นไอคอน Lucide
+    lucide.createIcons();
+
+    // ตัวแปรเก็บรายการฟิลด์ใน Form Builder
+    let currentFields = [];
+
+    // รายชื่อ 101 โรงเรียนในสังกัด
+    const allSchoolsList = [
+      "วัดบางกุฎีทองชุมชนวัดบางกะดี",
+      "วัดชินวราราม(เจริญผลวิทยาเวศม์)",
+      "อนุบาลวัดบางนางบุญ",
+      "วัดบางคูวัด",
+      "วัดบางเดื่อ",
+      "วัดไพร่ฟ้า",
+      "อนุบาลปทุมธานี",
+      "วัดฉาง",
+      "วัดโคก",
+      "วัดหงส์ปทุมาวาส",
+      "วัดเวฬุวัน",
+      "วัดบางพูน",
+      "วัดดาวเรือง",
+      "วัดเปรมประชากร",
+      "วัดราษฎร์ศรัทธาทํา",
+      "วัดโพธิ์เลื่อน",
+      "วัดโบสถ์(บวรธรรมกิจวิทยา)",
+      "วัดมะขาม(ศรีวิทยาคาร)",
+      "ขจรทรัพย์อํารุง",
+      "วัดเทียนถวาย",
+      "ชุมชนวัดเสด็จ",
+      "วัดรังสิต",
+      "สุลักขณะ",
+      "วัดนาวง",
+      "อินทรนาวีราษฎร์อุปถัมภ์",
+      "วัดอู่ข้าว",
+      "ปากคลองสอง",
+      "ลําสนุ่น",
+      "สังข์อํ่าวิทยา",
+      "คลองสอง",
+      "วัดกล้าชอุ่ม",
+      "สามัคคีราษฎร์บํารุง",
+      "วัดเกิดการอุดม",
+      "วัดกลางคลองสาม",
+      "บ้านบึง",
+      "ไทยรัฐวิทยา ๖๙ (คลองหลวง)",
+      "วัดสว่างภพ",
+      "วัดมงคลพุการาม(หกเจริญอุปถัมภ์)",
+      "วัดตะวันเรือง",
+      "บึงเขาย้อน",
+      "วัดมูลเหล็ก",
+      "เจริญวิทยา",
+      "วัดหว่านบุญ",
+      "วัดผลาหาร",
+      "ลิ้นจี่อุทิศ",
+      "ประถมศึกษาธรรมศาสตร์",
+      "บุญคุ้มราษฎร์บํารุง",
+      "จารุศรบํารุง",
+      "วัดพืชนิมิต",
+      "วัดคุณหญิงส้มจีน",
+      "วันครู 2502",
+      "ชุมชนวัดบางขัน",
+      "คลองหนึ่ง(แก้วนิมิตร)",
+      "คลองห้า (พฤกษชัฏ ฯ)",
+      "ชุมชนวัดหัตถสารเกษตร",
+      "บางชวดอนุสรณ์",
+      "วัดศิริจันทาราม",
+      "บ้านคลองเจ้าเมือง",
+      "คลองพระอุดม",
+      "วัดสุวรรณจินดาราม",
+      "วัดบ่อทอง",
+      "วัดจันทาราม",
+      "บางโพธิ์ใหม่",
+      "คลองบางโพธิ์",
+      "วัดลํามหาเมฆ(ประชาราตรีอนุสรณ์)",
+      "วัดบ่อเงิน",
+      "สังฆรักษ์บํารุง",
+      "ชุมชนวัดบัวแก้วเกษร(วรพงศ์อนุกูล)",
+      "วัดบัวสุวรรณประดิษฐ์",
+      "วัดลาดหลุมแก้ว",
+      "บ้านคลองขวางบน",
+      "วัดบัวขวัญ",
+      "วัดสุทธาวาส",
+      "ชุมชนวัดหน้าไม้",
+      "คลองลาดช้าง",
+      "วัดเนกขัมมาราม",
+      "สว่างราษฏร์บํารุง",
+      "คลองลากค้อน",
+      "สามวาวิทยา",
+      "วัดบางนา(เส็งเลิศประชานุกูล)",
+      "ชุมชนวัดไก่เตี้ย",
+      "วัดสามัคคิยาราม",
+      "วัดสหราษฏร์บำรุง(วงษ์กล้าแข็ง)",
+      "คลองสระ(สภาวิทยาอุทิศ)",
+      "ศาลาพัน",
+      "วัดเมตารางค์",
+      "วัดบัวหลวง",
+      "วัดบ้านพร้าวใน",
+      "วัดท้ายเกาะ",
+      "วัดเชิงท่า",
+      "สี่แยกบางเตย",
+      "สุเหร่าใหม่เจริญ",
+      "บางโพธิ์เหนือ",
+      "วัดสองพี่น้อง",
+      "วัดปทุมทอง",
+      "วัดถั่วทอง",
+      "คลองบ้านพร้าว",
+      "วัดบางเตยใน",
+      "ชุมชนวัดจันทน์กะพ้อ",
+      "วัดบางเตยนอก",
+      "วัดสะแก"
+    ];
+
+    // รายการตัวเลือกสำหรับกลุ่มงานภายใน
+    const internalGroupOptions = [
+      "อำนวยการ",
+      "นโยบายและแผน",
+      "บริหารการเงินและสินทรัพย์",
+      "บริหารงานบุคคล",
+      "พัฒนาครูและบุคลากรทางการศึกษา",
+      "DLICT",
+      "นิเทศติดตามและประเมินผล",
+      "ส่งเสริมจัดการศึกษา",
+      "ตรวจสอบภายใน",
+      "กฏหมายและคดี"
+    ];
+
+    // เทมเพลตฟิลด์มาตรฐานสำหรับการอบรม
+    const defaultTrainingPreset = [
+      { id: "f_prefix", label: "คำนำหน้าชื่อ", name: "prefix", type: "select", required: true, options: ["นาย", "นาง", "นางสาว", "ดร.", "อื่นๆ"] },
+      { id: "f_name", label: "ชื่อ - นามสกุล", name: "full_name", type: "text", required: true, placeholder: "เช่น สมชาย ใจดี" },
+      { id: "f_email", label: "อีเมล", name: "email", type: "email", required: true, placeholder: "example@mail.com" },
+      { id: "f_phone", label: "เบอร์โทรศัพท์", name: "phone", type: "tel", required: true, placeholder: "08X-XXX-XXXX" },
+      { id: "f_internal_group", label: "กลุ่มงานภายใน", name: "internal_group", type: "select", required: true, options: internalGroupOptions },
+      { id: "f_pos", label: "ตำแหน่ง", name: "position", type: "text", required: false, placeholder: "ระบุตำแหน่งงาน เช่น นักวิชาการคอมพิวเตอร์" },
+      { id: "f_food", label: "ประเภทอาหารที่ต้องการ", name: "food_pref", type: "radio", required: true, options: ["ทั่วไป", "มังสวิรัติ", "ฮาลาล", "เจ"] },
+      { id: "f_allergy", label: "อาหารที่แพ้ หรือข้อจำกัดเพิ่มเติม", name: "allergy", type: "text", required: false, placeholder: "หากไม่มีให้เว้นว่าง" }
+    ];
+
+    // เทมเพลตฟิลด์มาตรฐานสำหรับการประชุม
+    const defaultMeetingPreset = [
+      { id: "f_prefix", label: "คำนำหน้า", name: "prefix", type: "select", required: true, options: ["นาย", "นาง", "นางสาว"] },
+      { id: "f_name", label: "ชื่อ - นามสกุล", name: "full_name", type: "text", required: true, placeholder: "ชื่อ-นามสกุล" },
+      { id: "f_email", label: "อีเมลติดต่อ", name: "email", type: "email", required: true, placeholder: "email@agency.go.th" },
+      { id: "f_phone", label: "เบอร์โทรศัพท์", name: "phone", type: "tel", required: true, placeholder: "08X-XXX-XXXX" },
+      { id: "f_internal_group", label: "กลุ่มงานภายใน", name: "internal_group", type: "select", required: true, options: internalGroupOptions },
+      { id: "f_role", label: "สถานะในการประชุม", name: "position", type: "select", required: true, options: ["ประธาน", "กรรมการ", "ผู้แทนหน่วยงาน", "เลขานุการ", "ผู้สังเกตการณ์"] },
+      { id: "f_doc", label: "รูปแบบเอกสารที่ต้องการรับ", name: "doc_format", type: "radio", required: true, options: ["ไฟล์ดิจิทัล (PDF/QR Code)", "เอกสารรูปเล่มพิมพ์"] }
+    ];
+
+    // โหลดรายการกิจกรรมทั้งหมด
+    async function loadAdminEvents() {
+      try {
+        const res = await fetch('/api/admin/events', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+
+        if (res.status === 401) {
+          localStorage.removeItem('admin_token');
+          window.location.href = '/#admin-section';
+          return;
+        }
+
+        const data = await res.json();
+        const events = data.events || [];
+
+        // คำนวณสรุป KPI
+        let activeCount = 0;
+        let totalRegistered = 0;
+        let totalCheckedIn = 0;
+
+        events.forEach(ev => {
+          if (ev.is_active) activeCount++;
+          totalRegistered += (ev.registered_count || 0);
+          totalCheckedIn += (ev.checked_in_count || 0);
+        });
+
+        document.getElementById('stat-total-events').textContent = events.length;
+        document.getElementById('stat-active-events').textContent = activeCount;
+        document.getElementById('stat-total-registered').textContent = totalRegistered;
+        document.getElementById('stat-total-checked-in').textContent = totalCheckedIn;
+
+        renderEventsList(events);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    // แสดงผลการ์ดกิจกรรม
+    function renderEventsList(events) {
+      const container = document.getElementById('events-list-container');
+      if (events.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-12 bg-white rounded-3xl border border-slate-200">
+            <i data-lucide="calendar-plus" class="w-12 h-12 text-slate-300 mx-auto mb-3"></i>
+            <h4 class="text-base font-bold text-slate-800">ยังไม่มีกิจกรรมในรายการของคุณ</h4>
+            <p class="text-xs text-slate-500 mt-1">คลิกปุ่ม "สร้างกิจกรรมใหม่ / ออกแบบฟอร์ม" ด้านบนเพื่อเริ่มสร้างกิจกรรม</p>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      const myUsername = currentUser ? currentUser.username : 'admin';
+      const isAdmin = currentUser && currentUser.role === 'admin';
+
+      container.innerHTML = events.map(ev => {
+        const isTraining = ev.event_type === 'training';
+        const typeBadge = isTraining
+          ? '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-100 text-blue-700">การอบรม</span>'
+          : '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700">การประชุม</span>';
+
+        const statusBadge = ev.is_active
+          ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5"></span>เปิดรับสมัคร</span>'
+          : '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200"><span class="w-1.5 h-1.5 rounded-full bg-slate-400 mr-1.5"></span>ปิดรับสมัคร</span>';
+
+        const registerUrl = `${window.location.origin}/register/${ev.slug}`;
+        const reportUrl = `/admin/report?id=${ev.id}`;
+        const creator = ev.created_by || 'admin';
+        const isOwner = creator === myUsername;
+        const canManage = isAdmin || isOwner;
+
+        const bannerThumb = ev.banner_image
+          ? `<div class="w-16 h-12 rounded-lg overflow-hidden flex-shrink-0 bg-slate-900 border border-slate-200 shadow-2xs">
+              <img src="${ev.banner_image}" alt="" class="w-full h-full object-cover">
+            </div>`
+          : '';
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow transition duration-150 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div class="flex items-start space-x-3.5 flex-grow">
+              ${bannerThumb}
+              <div class="space-y-2 flex-grow">
+                <div class="flex flex-wrap items-center gap-2">
+                  ${typeBadge}
+                  ${statusBadge}
+                  <span class="px-2.5 py-0.5 rounded-md text-[10px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
+                    <i data-lucide="user" class="w-3 h-3 inline mr-1 text-slate-400"></i>สร้างโดย: ${creator}${isOwner ? ' (คุณ)' : ''}
+                  </span>
+                  <span class="text-xs text-slate-400">สร้างเมื่อ: ${ev.created_at ? ev.created_at.substring(0, 10) : '-'}</span>
+                </div>
+                <h3 class="text-base font-bold text-slate-900">${ev.title}</h3>
+                <div class="flex flex-wrap items-center gap-4 text-xs text-slate-500 font-sarabun">
+                  <span class="flex items-center"><i data-lucide="calendar" class="w-3.5 h-3.5 mr-1 text-indigo-500"></i>${ev.start_date || 'ไม่ระบุวัน'} ${ev.start_time ? '(' + ev.start_time + ' น.)' : ''}</span>
+                  <span class="flex items-center"><i data-lucide="map-pin" class="w-3.5 h-3.5 mr-1 text-indigo-500"></i>${ev.location || 'สถานที่ตามนัดหมาย'}</span>
+                  <span class="flex items-center font-medium text-slate-700"><i data-lucide="users" class="w-3.5 h-3.5 mr-1 text-indigo-500"></i>ลงทะเบียนแล้ว: ${ev.registered_count || 0}${ev.max_seats ? ' / ' + ev.max_seats : ''} คน (เช็คชื่อแล้ว ${ev.checked_in_count || 0} คน)</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- ปุ่มดำเนินการ -->
+            <div class="flex flex-wrap items-center gap-2 pt-3 lg:pt-0 border-t lg:border-t-0 border-slate-100 flex-shrink-0">
+              <!-- ปุ่มเปิดหน้าต่าง QR Code & ลิงก์ -->
+              <button type="button" onclick="openQrModal('${encodeURIComponent(ev.title)}', '${registerUrl}')" class="px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-xl text-xs font-semibold flex items-center space-x-1.5 border border-emerald-200 transition shadow-2xs">
+                <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
+                <span>QR Code & ลิงก์</span>
+              </button>
+
+              <!-- ปุ่มดูชีตและแดชบอร์ด -->
+              <a href="${reportUrl}" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs shadow-sm transition flex items-center space-x-1.5">
+                <i data-lucide="table-2" class="w-3.5 h-3.5"></i>
+                <span>รายงาน & แดชบอร์ด</span>
+              </a>
+
+              <!-- ปุ่มคัดลอกลิงก์ -->
+              <button onclick="copyLink('${registerUrl}')" title="คัดลอกลิงก์ลงทะเบียน" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition flex items-center space-x-1">
+                <i data-lucide="copy" class="w-4 h-4"></i>
+              </button>
+
+              <!-- ปุ่มเปิดหน้าลงทะเบียน -->
+              <a href="${registerUrl}" target="_blank" title="เปิดหน้าลงทะเบียน" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                <i data-lucide="external-link" class="w-4 h-4"></i>
+              </a>
+
+              ${canManage ? `
+                <!-- ปุ่มแก้ไข -->
+                <button onclick="openEditModal(${ev.id})" title="แก้ไขกิจกรรม" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                  <i data-lucide="pencil" class="w-4 h-4"></i>
+                </button>
+
+                <!-- ปุ่มลบ -->
+                <button onclick="deleteEvent(${ev.id}, '${ev.title.replace(/'/g, "\\'")}')" title="ลบกิจกรรม" class="p-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 transition">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    // ==========================================
+    // QR Code Modal & Download
+    // ==========================================
+    window.openQrModal = function(encTitle, url) {
+      const title = decodeURIComponent(encTitle);
+      document.getElementById('qr-modal-event-title').textContent = title;
+      document.getElementById('qr-modal-link-input').value = url;
+
+      const container = document.getElementById('qr-modal-canvas-box');
+      container.innerHTML = '';
+
+      new QRCode(container, {
+        text: url,
+        width: 200,
+        height: 200,
+        colorDark: "#0f172a",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.H
+      });
+
+      document.getElementById('qrcode-modal').classList.remove('hidden');
+      lucide.createIcons();
+    };
+
+    window.closeQrModal = function() {
+      document.getElementById('qrcode-modal').classList.add('hidden');
+    };
+
+    document.getElementById('btn-qr-modal-copy').addEventListener('click', () => {
+      const input = document.getElementById('qr-modal-link-input');
+      copyLink(input.value);
+    });
+
+    document.getElementById('btn-qr-modal-open-link').addEventListener('click', () => {
+      const input = document.getElementById('qr-modal-link-input');
+      window.open(input.value, '_blank');
+    });
+
+    document.getElementById('btn-qr-modal-download').addEventListener('click', () => {
+      const container = document.getElementById('qr-modal-canvas-box');
+      const canvas = container.querySelector('canvas');
+      const img = container.querySelector('img');
+      const link = document.createElement('a');
+      link.download = `QRCode-Register-${Date.now()}.png`;
+      link.href = canvas ? canvas.toDataURL("image/png") : (img ? img.src : '');
+      link.click();
+    });
+
+    // ==========================================
+    // Post-Save Modal
+    // ==========================================
+    window.showPostSaveModal = function(title, slug) {
+      const url = `${window.location.origin}/register/${slug}`;
+      document.getElementById('post-save-heading').textContent = `บันทึก "${title}" เรียบร้อยแล้ว!`;
+      document.getElementById('post-save-link-input').value = url;
+
+      const box = document.getElementById('post-save-qr-box');
+      box.innerHTML = '';
+      new QRCode(box, {
+        text: url,
+        width: 175,
+        height: 175,
+        colorDark: "#0f172a",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.H
+      });
+
+      document.getElementById('post-save-modal').classList.remove('hidden');
+      lucide.createIcons();
+    };
+
+    window.closePostSaveModal = function() {
+      document.getElementById('post-save-modal').classList.add('hidden');
+    };
+
+    document.getElementById('btn-post-save-copy').addEventListener('click', () => {
+      const input = document.getElementById('post-save-link-input');
+      copyLink(input.value);
+    });
+
+    document.getElementById('btn-post-save-download-qr').addEventListener('click', () => {
+      const container = document.getElementById('post-save-qr-box');
+      const canvas = container.querySelector('canvas');
+      const img = container.querySelector('img');
+      const link = document.createElement('a');
+      link.download = `QRCode-NewEvent-${Date.now()}.png`;
+      link.href = canvas ? canvas.toDataURL("image/png") : (img ? img.src : '');
+      link.click();
+    });
+
+    // ==========================================
+    // User Management (Admin Only)
+    // ==========================================
+    let allUsersList = [];
+
+    window.openUserMgmtModal = function() {
+      if (!currentUser || currentUser.role !== 'admin') {
+        alert('เฉพาะ Admin เท่านั้นที่สามารถจัดการผู้ใช้งานได้');
+        return;
+      }
+      document.getElementById('user-mgmt-modal').classList.remove('hidden');
+      loadAdminUsers();
+      lucide.createIcons();
+    };
+
+    window.closeUserMgmtModal = function() {
+      document.getElementById('user-mgmt-modal').classList.add('hidden');
+    };
+
+    document.getElementById('btn-open-user-mgmt').addEventListener('click', openUserMgmtModal);
+
+    async function loadAdminUsers() {
+      const tbody = document.getElementById('user-mgmt-table-body');
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center py-6 text-slate-400">กำลังโหลดรายชื่อผู้ใช้งาน...</td></tr>';
+
+      try {
+        const res = await fetch('/api/admin/users', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await res.json();
+        if (data.success) {
+          allUsersList = data.users || [];
+          renderUserTable();
+        } else {
+          tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-red-500">${data.message || 'ไม่สามารถโหลดข้อมูลได้'}</td></tr>`;
+        }
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-red-500">เกิดข้อผิดพลาด: ${err.message}</td></tr>`;
+      }
+    }
+
+    function renderUserTable() {
+      const tbody = document.getElementById('user-mgmt-table-body');
+      if (allUsersList.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center py-6 text-slate-400">ยังไม่มีผู้ใช้งาน</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = allUsersList.map(u => {
+        const isAdmin = u.role === 'admin';
+        const isMasterAdmin = u.username === 'admin';
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="px-4 py-3 font-semibold font-mono text-slate-900">${u.username}</td>
+            <td class="px-4 py-3 text-slate-800">${u.name}</td>
+            <td class="px-4 py-3">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isAdmin ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-100 text-slate-600'}">
+                ${isAdmin ? 'Admin' : 'Staff'}
+              </span>
+            </td>
+            <td class="px-4 py-3">
+              <span class="inline-flex items-center space-x-1 text-[11px] ${u.is_active ? 'text-emerald-600' : 'text-red-500'}">
+                <span class="w-1.5 h-1.5 rounded-full ${u.is_active ? 'bg-emerald-500' : 'bg-red-500'}"></span>
+                <span>${u.is_active ? 'เปิดใช้งาน' : 'ระงับการใช้งาน'}</span>
+              </span>
+            </td>
+            <td class="px-4 py-3 text-center font-bold text-slate-700">${u.event_count || 0}</td>
+            <td class="px-4 py-3 text-right space-x-1">
+              <button type="button" onclick="editUserModal(${u.id})" class="px-2.5 py-1 text-slate-600 hover:text-indigo-600 hover:bg-slate-100 rounded-lg transition" title="แก้ไขผู้ใช้งาน">
+                <i data-lucide="edit-3" class="w-3.5 h-3.5 inline"></i>
+                <span class="text-[11px]">แก้ไข</span>
+              </button>
+              ${!isMasterAdmin ? `
+                <button type="button" onclick="deleteUser(${u.id}, '${u.username}')" class="px-2.5 py-1 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition" title="ลบผู้ใช้งาน">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5 inline"></i>
+                  <span class="text-[11px]">ลบ</span>
+                </button>
+              ` : `
+                <span class="text-[10px] text-slate-400 italic">ผู้ดูแลหลัก</span>
+              `}
+            </td>
+          </tr>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    document.getElementById('btn-open-create-user').addEventListener('click', () => {
+      document.getElementById('user-form-modal-title').textContent = 'เพิ่มผู้ใช้งานใหม่ (Staff / Admin)';
+      document.getElementById('uf-id').value = '';
+      document.getElementById('user-editor-form').reset();
+      document.getElementById('uf-username').disabled = false;
+      document.getElementById('uf-password').required = true;
+      document.getElementById('uf-password-hint').textContent = 'กำหนดรหัสผ่านให้ผู้ใช้งาน';
+      document.getElementById('uf-err-msg').classList.add('hidden');
+      document.getElementById('user-form-modal').classList.remove('hidden');
+      lucide.createIcons();
+    });
+
+    window.editUserModal = function(id) {
+      const u = allUsersList.find(x => x.id == id);
+      if (!u) return;
+
+      document.getElementById('user-form-modal-title').textContent = `แก้ไขผู้ใช้งาน: ${u.username}`;
+      document.getElementById('uf-id').value = u.id;
+      document.getElementById('uf-username').value = u.username;
+      document.getElementById('uf-username').disabled = true;
+      document.getElementById('uf-password').value = '';
+      document.getElementById('uf-password').required = false;
+      document.getElementById('uf-password-hint').textContent = 'เว้นว่างไว้หากไม่ต้องการเปลี่ยนรหัสผ่านเดิม';
+      document.getElementById('uf-name').value = u.name;
+      document.getElementById('uf-role').value = u.role;
+      document.getElementById('uf-status').value = u.is_active ? '1' : '0';
+      document.getElementById('uf-err-msg').classList.add('hidden');
+
+      if (u.username === 'admin') {
+        document.getElementById('uf-role').disabled = true;
+        document.getElementById('uf-status').disabled = true;
+      } else {
+        document.getElementById('uf-role').disabled = false;
+        document.getElementById('uf-status').disabled = false;
+      }
+
+      document.getElementById('user-form-modal').classList.remove('hidden');
+      lucide.createIcons();
+    };
+
+    window.closeUserFormModal = function() {
+      document.getElementById('user-form-modal').classList.add('hidden');
+    };
+
+    document.getElementById('user-editor-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById('uf-err-msg');
+      errBox.classList.add('hidden');
+
+      const editId = document.getElementById('uf-id').value;
+      const payload = {
+        username: document.getElementById('uf-username').value.trim(),
+        password: document.getElementById('uf-password').value.trim(),
+        name: document.getElementById('uf-name').value.trim(),
+        role: document.getElementById('uf-role').value,
+        is_active: document.getElementById('uf-status').value === '1'
+      };
+
+      const btnSubmit = document.getElementById('btn-save-user-submit');
+      btnSubmit.disabled = true;
+      btnSubmit.innerHTML = '<span>กำลังบันทึก...</span>';
+
+      try {
+        const url = editId ? `/api/admin/users/${editId}` : '/api/admin/users';
+        const method = editId ? 'PUT' : 'POST';
+
+        const res = await fetch(url, {
+          method: method,
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+        btnSubmit.disabled = false;
+        btnSubmit.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i><span>บันทึกข้อมูลผู้ใช้งาน</span>';
+        lucide.createIcons();
+
+        if (data.success) {
+          alert(data.message);
+          closeUserFormModal();
+          loadAdminUsers();
+        } else {
+          errBox.classList.remove('hidden');
+          errBox.textContent = data.message || 'ไม่สามารถบันทึกข้อมูลได้';
+        }
+      } catch (err) {
+        btnSubmit.disabled = false;
+        btnSubmit.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i><span>บันทึกข้อมูลผู้ใช้งาน</span>';
+        alert('เกิดข้อผิดพลาด: ' + err.message);
+      }
+    });
+
+    window.deleteUser = async function(userId, username) {
+      if (!confirm(`ต้องการลบผู้ใช้งาน "${username}" ใช่หรือไม่?`)) return;
+
+      try {
+        const res = await fetch(`/api/admin/users/${userId}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await res.json();
+        alert(data.message);
+        if (data.success) {
+          loadAdminUsers();
+        }
+      } catch (err) {
+        alert('เกิดข้อผิดพลาดในการลบ: ' + err.message);
+      }
+    };
+
+    // ฟังก์ชันคัดลอกลิงก์
+    window.copyLink = function(url) {
+      navigator.clipboard.writeText(url).then(() => {
+        alert('คัดลอกลิงก์สำหรับลงทะเบียนเรียบร้อยแล้ว:\n' + url);
+      }).catch(() => {
+        prompt('กรุณาคัดลอกลิงก์ด้านล่าง:', url);
+      });
+    };
+
+    // การจัดการแท็บในโมดอล
+    const tabBtnInfo = document.getElementById('tab-btn-info');
+    const tabBtnForm = document.getElementById('tab-btn-form');
+    const tabContentInfo = document.getElementById('tab-content-info');
+    const tabContentForm = document.getElementById('tab-content-form');
+    const btnNextStep = document.getElementById('btn-next-step');
+
+    function switchTab(target) {
+      if (target === 'info') {
+        tabBtnInfo.className = 'pb-3 text-indigo-600 border-b-2 border-indigo-600 flex items-center space-x-2';
+        tabBtnForm.className = 'pb-3 text-slate-400 hover:text-slate-700 flex items-center space-x-2';
+        tabContentInfo.classList.remove('hidden');
+        tabContentForm.classList.add('hidden');
+        btnNextStep.classList.remove('hidden');
+      } else {
+        tabBtnForm.className = 'pb-3 text-indigo-600 border-b-2 border-indigo-600 flex items-center space-x-2';
+        tabBtnInfo.className = 'pb-3 text-slate-400 hover:text-slate-700 flex items-center space-x-2';
+        tabContentForm.classList.remove('hidden');
+        tabContentInfo.classList.add('hidden');
+        btnNextStep.classList.add('hidden');
+      }
+    }
+
+    tabBtnInfo.addEventListener('click', () => switchTab('info'));
+    tabBtnForm.addEventListener('click', () => switchTab('form'));
+    btnNextStep.addEventListener('click', () => switchTab('form'));
+
+    // เปิดโมดอลสร้างกิจกรรมใหม่
+    document.getElementById('btn-open-create-modal').addEventListener('click', () => {
+      document.getElementById('modal-title').textContent = 'สร้างกิจกรรมใหม่และออกแบบแบบฟอร์ม';
+      document.getElementById('edit-event-id').value = '';
+      document.getElementById('event-editor-form').reset();
+      setBannerImage('');
+      updateBannerThemeInfo();
+      currentFields = JSON.parse(JSON.stringify(defaultTrainingPreset));
+      renderFieldsList();
+      switchTab('info');
+      document.getElementById('event-modal').classList.remove('hidden');
+      lucide.createIcons();
+    });
+
+    // ปิดโมดอล
+    function closeModal() {
+      document.getElementById('event-modal').classList.add('hidden');
+    }
+    document.getElementById('btn-close-modal').addEventListener('click', closeModal);
+    document.getElementById('btn-cancel-modal').addEventListener('click', closeModal);
+
+    // เปิดโมดอลแก้ไขกิจกรรม
+    window.openEditModal = async function(eventId) {
+      try {
+        const res = await fetch(`/api/admin/events/${eventId}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await res.json();
+        if (!data.success) {
+          alert('ไม่พบข้อมูลกิจกรรม: ' + data.message);
+          return;
+        }
+
+        const ev = data.event;
+        document.getElementById('modal-title').textContent = 'แก้ไขกิจกรรม: ' + ev.title;
+        document.getElementById('edit-event-id').value = ev.id;
+        document.getElementById('ev-title').value = ev.title || '';
+        document.getElementById('ev-type').value = ev.event_type || 'training';
+        document.getElementById('ev-desc').value = ev.description || '';
+        document.getElementById('ev-start-date').value = ev.start_date || '';
+        document.getElementById('ev-start-time').value = ev.start_time || '';
+        document.getElementById('ev-end-date').value = ev.end_date || '';
+        document.getElementById('ev-end-time').value = ev.end_time || '';
+        document.getElementById('ev-location').value = ev.location || '';
+        document.getElementById('ev-max-seats').value = ev.max_seats || 0;
+        document.getElementById('ev-slug').value = ev.slug || '';
+        document.getElementById('ev-status').value = ev.is_active ? '1' : '0';
+
+        setBannerImage(ev.banner_image || '');
+        updateBannerThemeInfo();
+
+        currentFields = ev.fields_config || [];
+        renderFieldsList();
+        switchTab('info');
+        document.getElementById('event-modal').classList.remove('hidden');
+        lucide.createIcons();
+      } catch (err) {
+        alert('เกิดข้อผิดพลาดในการโหลดข้อมูล: ' + err.message);
+      }
+    };
+
+    // ลบกิจกรรม
+    window.deleteEvent = async function(id, title) {
+      if (!confirm(`คุณแน่ใจหรือไม่ว่าต้องการลบกิจกรรม "${title}" ?\n* ข้อมูลการลงทะเบียนทั้งหมดของกิจกรรมนี้จะถูกลบด้วย`)) {
+        return;
+      }
+
+      try {
+        const res = await fetch(`/api/admin/events/${id}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await res.json();
+        if (data.success) {
+          alert('ลบกิจกรรมเรียบร้อยแล้ว');
+          loadAdminEvents();
+        } else {
+          alert('เกิดข้อผิดพลาด: ' + data.message);
+        }
+      } catch (err) {
+        alert('เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์');
+      }
+    };
+
+    // การจัดการฟิลด์ใน Form Builder
+    const fieldTypeSelect = document.getElementById('new-field-type');
+    const fieldOptionsBox = document.getElementById('new-field-options-box');
+
+    fieldTypeSelect.addEventListener('change', () => {
+      const type = fieldTypeSelect.value;
+      if (['select', 'radio', 'checkbox'].includes(type)) {
+        fieldOptionsBox.classList.remove('hidden');
+      } else {
+        fieldOptionsBox.classList.add('hidden');
+      }
+    });
+
+    // ปุ่มลัดเพิ่มฟิลด์กลุ่มงานภายใน
+    document.getElementById('btn-add-internal-group').addEventListener('click', () => {
+      const exists = currentFields.some(f => f.name === 'internal_group' || f.label === 'กลุ่มงานภายใน');
+      if (exists) {
+        if (!confirm('มีช่องข้อมูล "กลุ่มงานภายใน" อยู่ในแบบฟอร์มแล้ว ต้องการเพิ่มซ้ำอีกหรือไม่?')) return;
+      }
+      currentFields.push({
+        id: 'f_internal_group_' + Date.now(),
+        label: 'กลุ่มงานภายใน',
+        name: 'internal_group',
+        type: 'select',
+        required: true,
+        options: internalGroupOptions
+      });
+      renderFieldsList();
+      const list = document.getElementById('fields-list');
+      list.scrollTop = list.scrollHeight;
+    });
+
+    // จัดการโมดอลเลือกโรงเรียนในสังกัด (School Picker)
+    const schoolModal = document.getElementById('school-picker-modal');
+    const schoolGrid = document.getElementById('schools-checkbox-grid');
+    const schoolSearch = document.getElementById('school-search-input');
+    const schoolCountBadge = document.getElementById('school-selected-count');
+    const schoolReqCheck = document.getElementById('school-field-required');
+
+    window.openSchoolPickerModal = function() {
+      const existing = currentFields.find(f => f.name === 'school' || f.label === 'โรงเรียนในสังกัด');
+      const selectedSet = new Set(existing && existing.options ? existing.options : allSchoolsList);
+
+      if (existing) {
+        schoolReqCheck.checked = !!existing.required;
+      } else {
+        schoolReqCheck.checked = true;
+      }
+
+      schoolSearch.value = '';
+      renderSchoolCheckboxes(selectedSet);
+      updateSchoolCount();
+      schoolModal.classList.remove('hidden');
+      lucide.createIcons();
+    };
+
+    function closeSchoolPickerModal() {
+      schoolModal.classList.add('hidden');
+    }
+
+    document.getElementById('btn-open-school-modal').addEventListener('click', openSchoolPickerModal);
+    document.getElementById('btn-close-school-modal').addEventListener('click', closeSchoolPickerModal);
+    document.getElementById('btn-cancel-school-modal').addEventListener('click', closeSchoolPickerModal);
+
+    function renderSchoolCheckboxes(selectedSet) {
+      schoolGrid.innerHTML = allSchoolsList.map((sch, i) => {
+        const isChecked = selectedSet ? selectedSet.has(sch) : true;
+        return `
+          <label class="school-item flex items-center space-x-2 p-2 rounded-xl bg-white border border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/40 text-xs text-slate-700 cursor-pointer transition select-none" data-name="${sch.toLowerCase()}">
+            <input type="checkbox" value="${sch}" ${isChecked ? 'checked' : ''} onchange="updateSchoolCount()"
+                   class="school-cb w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300">
+            <span class="truncate">${sch}</span>
+          </label>
+        `;
+      }).join('');
+    }
+
+    window.updateSchoolCount = function() {
+      const cbs = document.querySelectorAll('.school-cb:checked');
+      schoolCountBadge.textContent = cbs.length;
+    };
+
+    // ค้นหาโรงเรียน
+    schoolSearch.addEventListener('input', (e) => {
+      const q = e.target.value.toLowerCase().trim();
+      document.querySelectorAll('.school-item').forEach(el => {
+        const name = el.getAttribute('data-name');
+        if (!q || name.includes(q)) {
+          el.classList.remove('hidden');
+        } else {
+          el.classList.add('hidden');
+        }
+      });
+    });
+
+    // ปุ่มเลือกทั้งหมด
+    document.getElementById('btn-select-all-schools').addEventListener('click', () => {
+      document.querySelectorAll('.school-item:not(.hidden) .school-cb').forEach(cb => cb.checked = true);
+      updateSchoolCount();
+    });
+
+    // ปุ่มยกเลิกทั้งหมด
+    document.getElementById('btn-deselect-all-schools').addEventListener('click', () => {
+      document.querySelectorAll('.school-item:not(.hidden) .school-cb').forEach(cb => cb.checked = false);
+      updateSchoolCount();
+    });
+
+    // ยืนยันการนำเข้าแบบฟอร์ม
+    document.getElementById('btn-confirm-add-schools').addEventListener('click', () => {
+      const selected = Array.from(document.querySelectorAll('.school-cb:checked')).map(cb => cb.value);
+      if (selected.length === 0) {
+        alert('กรุณาติ๊กเลือกโรงเรียนอย่างน้อย 1 โรงเรียน');
+        return;
+      }
+
+      const isReq = schoolReqCheck.checked;
+      const existingIdx = currentFields.findIndex(f => f.name === 'school' || f.label === 'โรงเรียนในสังกัด');
+
+      if (existingIdx !== -1) {
+        currentFields[existingIdx].options = selected;
+        currentFields[existingIdx].required = isReq;
+      } else {
+        currentFields.push({
+          id: 'f_school_' + Date.now(),
+          label: 'โรงเรียนในสังกัด',
+          name: 'school',
+          type: 'select',
+          required: isReq,
+          options: selected
+        });
+      }
+
+      renderFieldsList();
+      closeSchoolPickerModal();
+      const list = document.getElementById('fields-list');
+      list.scrollTop = list.scrollHeight;
+    });
+
+    // ปุ่มโหลด Preset
+    document.getElementById('btn-load-preset-training').addEventListener('click', () => {
+      if (confirm('ต้องการโหลดฟอร์มมาตรฐานสำหรับการอบรมทับรายการปัจจุบันหรือไม่?')) {
+        currentFields = JSON.parse(JSON.stringify(defaultTrainingPreset));
+        renderFieldsList();
+      }
+    });
+
+    document.getElementById('btn-load-preset-meeting').addEventListener('click', () => {
+      if (confirm('ต้องการโหลดฟอร์มมาตรฐานสำหรับการประชุมทับรายการปัจจุบันหรือไม่?')) {
+        currentFields = JSON.parse(JSON.stringify(defaultMeetingPreset));
+        renderFieldsList();
+      }
+    });
+
+    // เพิ่มฟิลด์ใหม่
+    document.getElementById('btn-add-field').addEventListener('click', () => {
+      const label = document.getElementById('new-field-label').value.trim();
+      const type = document.getElementById('new-field-type').value;
+      const required = document.getElementById('new-field-required').checked;
+      const optionsStr = document.getElementById('new-field-options').value.trim();
+
+      if (!label) {
+        alert('กรุณากรอกชื่อช่องข้อมูล');
+        return;
+      }
+
+      let options = [];
+      if (['select', 'radio', 'checkbox'].includes(type)) {
+        if (!optionsStr) {
+          alert('กรุณากรอกตัวเลือกสำหรับประเภท ' + type);
+          return;
+        }
+        options = optionsStr.split(/[\n,]/).map(s => s.trim()).filter(s => s.length > 0);
+      }
+
+      // สร้างชื่อคีย์ภาษาอังกฤษสำหรับ field
+      const fieldId = 'f_' + Date.now();
+      const fieldName = 'custom_' + Math.random().toString(36).substring(2, 8);
+
+      currentFields.push({
+        id: fieldId,
+        label: label,
+        name: fieldName,
+        type: type,
+        required: required,
+        options: options
+      });
+
+      // ล้างข้อมูลฟอร์มเพิ่ม
+      document.getElementById('new-field-label').value = '';
+      document.getElementById('new-field-options').value = '';
+      document.getElementById('new-field-required').checked = false;
+      fieldOptionsBox.classList.add('hidden');
+
+      renderFieldsList();
+    });
+
+    // ฟังก์ชันลบฟิลด์
+    window.removeField = function(index) {
+      if (confirm('ต้องการลบช่องข้อมูลนี้หรือไม่?')) {
+        currentFields.splice(index, 1);
+        renderFieldsList();
+      }
+    };
+
+    // ตัวแปรและฟังก์ชันลากและวาง (Drag & Drop)
+    let draggedIndex = null;
+
+    window.handleDragStart = function(e, index) {
+      draggedIndex = index;
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', index);
+      setTimeout(() => {
+        const item = document.getElementById(`field-item-${index}`);
+        if (item) item.classList.add('opacity-40', 'bg-indigo-50');
+      }, 0);
+    };
+
+    window.handleDragOver = function(e) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      return false;
+    };
+
+    window.handleDragEnter = function(e, index) {
+      e.preventDefault();
+      const item = document.getElementById(`field-item-${index}`);
+      if (item && draggedIndex !== index) {
+        item.classList.add('border-indigo-500', 'bg-indigo-50/60');
+      }
+    };
+
+    window.handleDragLeave = function(e, index) {
+      const item = document.getElementById(`field-item-${index}`);
+      if (item) {
+        item.classList.remove('border-indigo-500', 'bg-indigo-50/60');
+      }
+    };
+
+    window.handleDrop = function(e, targetIndex) {
+      e.stopPropagation();
+      e.preventDefault();
+      if (draggedIndex !== null && draggedIndex !== targetIndex) {
+        const movedItem = currentFields.splice(draggedIndex, 1)[0];
+        currentFields.splice(targetIndex, 0, movedItem);
+        renderFieldsList();
+      }
+      return false;
+    };
+
+    window.handleDragEnd = function(e) {
+      draggedIndex = null;
+      document.querySelectorAll('.field-item').forEach(el => {
+        el.classList.remove('opacity-40', 'bg-indigo-50', 'border-indigo-500', 'bg-indigo-50/60');
+      });
+    };
+
+    // ฟังก์ชันย้ายลำดับขึ้น/ลง
+    window.moveField = function(index, direction) {
+      const targetIndex = index + direction;
+      if (targetIndex < 0 || targetIndex >= currentFields.length) return;
+      const temp = currentFields[index];
+      currentFields[index] = currentFields[targetIndex];
+      currentFields[targetIndex] = temp;
+      renderFieldsList();
+    };
+
+    // แสดงผลรายการฟิลด์ในแบบฟอร์ม
+    function renderFieldsList() {
+      const list = document.getElementById('fields-list');
+      if (currentFields.length === 0) {
+        list.innerHTML = `
+          <div class="text-center py-6 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-400">
+            ยังไม่มีช่องข้อมูลในแบบฟอร์ม กรุณาคลิกเลือกเทมเพลต หรือเพิ่มช่องข้อมูลด้านล่าง
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = currentFields.map((f, idx) => {
+        const typeLabels = {
+          text: 'ข้อความสั้น',
+          textarea: 'ข้อความยาว',
+          select: 'เมนูเลือก (Dropdown)',
+          radio: 'ตัวเลือกเดียว (Radio)',
+          checkbox: 'หลายตัวเลือก (Checkbox)',
+          email: 'อีเมล',
+          tel: 'เบอร์โทร',
+          number: 'ตัวเลข',
+          date: 'วันที่'
+        };
+
+        const isSchoolField = f.name === 'school' || f.label === 'โรงเรียนในสังกัด';
+        const optionsBadge = isSchoolField
+          ? `<div class="mt-1 flex items-center space-x-2">
+               <span class="text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-semibold border border-emerald-200">เลือกไว้ ${f.options ? f.options.length : 0} โรงเรียน</span>
+               <button type="button" onclick="openSchoolPickerModal()" class="text-[10px] text-emerald-600 hover:text-emerald-800 underline font-semibold">แก้ไขรายการโรงเรียน</button>
+             </div>`
+          : ((f.options && f.options.length > 0)
+              ? `<span class="text-[11px] text-slate-500 font-sarabun mt-0.5 block truncate max-w-xs">ตัวเลือก: ${f.options.join(', ')}</span>`
+              : '');
+
+        return `
+          <div id="field-item-${idx}" draggable="true"
+               ondragstart="handleDragStart(event, ${idx})"
+               ondragover="handleDragOver(event)"
+               ondragenter="handleDragEnter(event, ${idx})"
+               ondragleave="handleDragLeave(event, ${idx})"
+               ondrop="handleDrop(event, ${idx})"
+               ondragend="handleDragEnd(event)"
+               class="field-item p-3 bg-white rounded-xl border border-slate-200 flex items-center justify-between shadow-2xs hover:shadow-xs transition select-none">
+            
+            <div class="flex items-center space-x-3 min-w-0 flex-grow">
+              <!-- ตัวจับสำหรับลาก (Drag Handle) -->
+              <div class="cursor-grab active:cursor-grabbing p-1 text-slate-400 hover:text-slate-600 rounded flex-shrink-0" title="คลิกค้างแล้วลากเพื่อเปลี่ยนลำดับ">
+                <i data-lucide="grip-vertical" class="w-4 h-4"></i>
+              </div>
+
+              <span class="w-6 h-6 rounded-full bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center flex-shrink-0">
+                ${idx + 1}
+              </span>
+              <div class="min-w-0">
+                <div class="flex items-center space-x-2">
+                  <span class="text-xs font-bold text-slate-800 truncate">${f.label}</span>
+                  ${f.required ? '<span class="text-[10px] text-red-600 font-semibold bg-red-50 px-1.5 py-0.5 rounded">จำเป็น</span>' : ''}
+                </div>
+                <div class="flex items-center space-x-2 text-[11px] text-slate-400 font-sarabun">
+                  <span>ประเภท: ${typeLabels[f.type] || f.type}</span>
+                  <span>•</span>
+                  <span>คีย์: ${f.name}</span>
+                </div>
+                ${optionsBadge}
+              </div>
+            </div>
+
+            <div class="flex items-center space-x-1 flex-shrink-0">
+              <button type="button" onclick="moveField(${idx}, -1)" ${idx === 0 ? 'disabled class="opacity-25 cursor-not-allowed p-1 text-slate-300"' : 'class="p-1 hover:bg-slate-100 rounded text-slate-600 transition"'} title="เลื่อนขึ้น">
+                <i data-lucide="chevron-up" class="w-4 h-4"></i>
+              </button>
+              <button type="button" onclick="moveField(${idx}, 1)" ${idx === currentFields.length - 1 ? 'disabled class="opacity-25 cursor-not-allowed p-1 text-slate-300"' : 'class="p-1 hover:bg-slate-100 rounded text-slate-600 transition"'} title="เลื่อนลง">
+                <i data-lucide="chevron-down" class="w-4 h-4"></i>
+              </button>
+              <button type="button" onclick="removeField(${idx})" class="p-1 hover:bg-red-50 rounded text-red-500 ml-1 transition" title="ลบช่องนี้">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    // บันทึกกิจกรรม (สร้างใหม่ หรือ อัปเดต)
+    document.getElementById('btn-save-event').addEventListener('click', async () => {
+      const editId = document.getElementById('edit-event-id').value;
+      const title = document.getElementById('ev-title').value.trim();
+      const eventType = document.getElementById('ev-type').value;
+      const desc = document.getElementById('ev-desc').value.trim();
+      const startDate = document.getElementById('ev-start-date').value;
+      const startTime = document.getElementById('ev-start-time').value;
+      const endDate = document.getElementById('ev-end-date').value;
+      const endTime = document.getElementById('ev-end-time').value;
+      const location = document.getElementById('ev-location').value.trim();
+      const maxSeats = document.getElementById('ev-max-seats').value;
+      const slug = document.getElementById('ev-slug').value.trim();
+      const status = document.getElementById('ev-status').value === '1';
+
+      if (!title) {
+        alert('กรุณากรอกชื่อหัวข้อการอบรมหรือประชุม');
+        switchTab('info');
+        return;
+      }
+
+      if (currentFields.length === 0) {
+        alert('กรุณากำหนดช่องข้อมูลในแบบฟอร์มอย่างน้อย 1 ช่อง');
+        switchTab('form');
+        return;
+      }
+
+      const payload = {
+        title: title,
+        event_type: eventType,
+        description: desc,
+        start_date: startDate,
+        start_time: startTime,
+        end_date: endDate,
+        end_time: endTime,
+        location: location,
+        max_seats: parseInt(maxSeats, 10) || 0,
+        slug: slug,
+        is_active: status,
+        banner_image: document.getElementById('ev-banner-image').value,
+        fields_config: currentFields
+      };
+
+      try {
+        const url = editId ? `/api/admin/events/${editId}` : '/api/admin/events';
+        const method = editId ? 'PUT' : 'POST';
+
+        const res = await fetch(url, {
+          method: method,
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+        if (data.success) {
+          closeModal();
+          loadAdminEvents();
+          if (data.slug) {
+            showPostSaveModal(title, data.slug);
+          } else {
+            alert(editId ? 'อัปเดตกิจกรรมเรียบร้อยแล้ว' : 'สร้างกิจกรรมใหม่สำเร็จเรียบร้อยแล้ว');
+          }
+        } else {
+          alert('เกิดข้อผิดพลาด: ' + data.message);
+        }
+      } catch (err) {
+        alert('เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์: ' + err.message);
+      }
+    });
+
+    // ============================================================
+    // ระบบวิเคราะห์ข้อความกิจกรรมและสร้างภาพประกอบแบนเนอร์ (AI Banner Generator)
+    // ============================================================
+    let bannerStyleSeed = 1;
+
+    function setBannerImage(imgUrl) {
+      const bannerInput = document.getElementById('ev-banner-image');
+      const previewImg = document.getElementById('banner-preview-img');
+      const emptyBox = document.getElementById('banner-preview-empty');
+      const statusBadge = document.getElementById('banner-status-badge');
+
+      bannerInput.value = imgUrl || '';
+      if (imgUrl) {
+        previewImg.src = imgUrl;
+        previewImg.classList.remove('hidden');
+        emptyBox.classList.add('hidden');
+        statusBadge.classList.remove('hidden');
+      } else {
+        previewImg.src = '';
+        previewImg.classList.add('hidden');
+        emptyBox.classList.remove('hidden');
+        statusBadge.classList.add('hidden');
+      }
+    }
+
+    function analyzeEventText(title, type, desc) {
+      const combined = `${title || ''} ${type || ''} ${desc || ''}`.toLowerCase();
+
+      // 1. เทคโนโลยีดิจิทัล & ปัญญาประดิษฐ์ (AI)
+      const techMatch = combined.match(/(ai|ปัญญาประดิษฐ์|ดิจิทัล|คอมพิวเตอร์|ict|เทคโนโลยี|ระบบ|ออนไลน์|นวัตกรรม|โค้ด|coding|data|ข้อมูล|แอป|เว็บ|canva|chatgpt|gemini)/gi);
+      if (techMatch) {
+        return {
+          key: 'tech',
+          nameTh: 'เทคโนโลยีดิจิทัล & AI นวัตกรรม',
+          keywords: [...new Set(techMatch)],
+          gradient: ['#0f172a', '#1e1b4b', '#312e81', '#0891b2'],
+          accent: '#38bdf8',
+          shapes: ['#38bdf8', '#818cf8', '#c084fc'],
+          badge: '✨ DIGITAL & AI INNOVATION',
+          prompt: 'futuristic artificial intelligence digital technology workshop banner abstract glowing circuits clean modern aesthetic high definition 8k'
+        };
+      }
+
+      // 2. การเงิน บัญชี พัสดุ งบประมาณ
+      const finMatch = combined.match(/(การเงิน|บัญชี|งบประมาณ|พัสดุ|สินทรัพย์|จัดซื้อ|เบิกจ่าย|finance|budget|cost)/gi);
+      if (finMatch) {
+        return {
+          key: 'finance',
+          nameTh: 'การเงิน บัญชี & งบประมาณพัสดุ',
+          keywords: [...new Set(finMatch)],
+          gradient: ['#064e3b', '#065f46', '#047857', '#d97706'],
+          accent: '#34d399',
+          shapes: ['#34d399', '#fbbf24', '#10b981'],
+          badge: '💰 FINANCE & ASSET MANAGEMENT',
+          prompt: 'modern professional financial management accounting budgeting corporate banner minimalist elegant emerald gold geometric graphics 8k'
+        };
+      }
+
+      // 3. วิชาการ นิเทศ การเรียนรู้ การสอน วิจัย
+      const acadMatch = combined.match(/(วิชาการ|นิเทศ|หลักสูตร|การสอน|การจัดการเรียนรู้|สื่อการสอน|วิจัย|ข้อสอบ|การศึกษา|โรงเรียน|academic|pedagogy)/gi);
+      if (acadMatch) {
+        return {
+          key: 'academic',
+          nameTh: 'วิชาการ นิเทศ & นวัตกรรมการจัดการเรียนรู้',
+          keywords: [...new Set(acadMatch)],
+          gradient: ['#0c4a6e', '#0369a1', '#0284c7', '#14b8a6'],
+          accent: '#38bdf8',
+          shapes: ['#38bdf8', '#2dd4bf', '#60a5fa'],
+          badge: '📚 ACADEMIC & PEDAGOGY',
+          prompt: 'creative pedagogical learning education innovation workshop banner colorful geometric paper learning modern flat illustration 4k'
+        };
+      }
+
+      // 4. การประชุมผู้บริหาร นโยบาย ยุทธศาสตร์
+      const execMatch = combined.match(/(ประชุม|ผู้บริหาร|นโยบาย|ยุทธศาสตร์|แผนงาน|ประกันคุณภาพ|ประเมิน|ก\.ต\.ป\.น\.|กพฐ\.|สพป\.|บอร์ด|คณะกรรมการ|meeting|executive)/gi);
+      if (execMatch) {
+        return {
+          key: 'executive',
+          nameTh: 'การประชุมผู้บริหาร & นโยบายยุทธศาสตร์',
+          keywords: [...new Set(execMatch)],
+          gradient: ['#0f172a', '#1e293b', '#334155', '#475569'],
+          accent: '#f59e0b',
+          shapes: ['#f59e0b', '#6366f1', '#94a3b8'],
+          badge: '🏛️ EXECUTIVE & STRATEGY',
+          prompt: 'executive strategic leadership board meeting conference corporate banner sleek dark navy elegant subtle gold lighting minimalist 8k'
+        };
+      }
+
+      // 5. พัฒนาครูและบุคลากร คุณธรรม จริยธรรม วินัย
+      const hrMatch = combined.match(/(พัฒนาครู|บุคลากร|ศักยภาพ|คุณธรรม|วินัย|จริยธรรม|จิตอาสา|hr|team)/gi);
+      if (hrMatch) {
+        return {
+          key: 'hr',
+          nameTh: 'พัฒนาครูและบุคลากรทางการศึกษา',
+          keywords: [...new Set(hrMatch)],
+          gradient: ['#4c1d95', '#5b21b6', '#7c3aed', '#db2777'],
+          accent: '#f472b6',
+          shapes: ['#f472b6', '#a78bfa', '#fb923c'],
+          badge: '🌟 HUMAN RESOURCE & EMPOWERMENT',
+          prompt: 'empowering community team development education leadership conference banner vibrant sunset purple pink gradient abstract clean graphics 8k'
+        };
+      }
+
+      // 6. กฎหมาย ระเบียบ ข้อบังคับ คดี
+      const lawMatch = combined.match(/(กฎหมาย|คดี|นิติกรรม|ระเบียบ|ข้อบังคับ|วินัย)/gi);
+      if (lawMatch) {
+        return {
+          key: 'legal',
+          nameTh: 'กฎหมาย ระเบียบข้อบังคับ และคดี',
+          keywords: [...new Set(lawMatch)],
+          gradient: ['#1c1917', '#292524', '#44403c', '#78716c'],
+          accent: '#eab308',
+          shapes: ['#eab308', '#a8a29e', '#d6d3d1'],
+          badge: '⚖️ LEGAL & COMPLIANCE',
+          prompt: 'modern legal justice compliance conference banner balanced minimalist scales elegant charcoal and gold abstract architectural lighting 8k'
+        };
+      }
+
+      // หมวดทั่วไป (General)
+      const isMeeting = type === 'meeting';
+      return {
+        key: 'general',
+        nameTh: isMeeting ? 'การประชุมทางการ (Official Meeting)' : 'การฝึกอบรมและพัฒนา (Workshop)',
+        keywords: [isMeeting ? 'การประชุม' : 'การอบรม'],
+        gradient: isMeeting ? ['#1e1b4b', '#2e1065', '#3b0764', '#4c0519'] : ['#1e1b4b', '#312e81', '#3730a3', '#4338ca'],
+        accent: '#818cf8',
+        shapes: ['#818cf8', '#6366f1', '#c084fc'],
+        badge: isMeeting ? '👥 OFFICIAL MEETING' : '🎯 PROFESSIONAL TRAINING',
+        prompt: isMeeting
+          ? 'professional conference symposium corporate summit banner modern abstract blue geometric sleek lighting 8k'
+          : 'modern professional educational training workshop banner vibrant gradient clean geometric abstract graphic 8k'
+      };
+    }
+
+    function updateBannerThemeInfo() {
+      const title = document.getElementById('ev-title').value.trim();
+      const type = document.getElementById('ev-type').value;
+      const desc = document.getElementById('ev-desc').value.trim();
+      const info = analyzeEventText(title, type, desc);
+
+      const themeBadge = document.getElementById('banner-theme-badge');
+      const kwList = document.getElementById('banner-keywords-list');
+
+      themeBadge.textContent = info.nameTh;
+      if (info.keywords && info.keywords.length > 0) {
+        kwList.textContent = 'จับคำสำคัญ: ' + info.keywords.join(', ');
+        kwList.className = 'text-indigo-600 font-medium text-[11px]';
+      } else {
+        kwList.textContent = '(พิมพ์ชื่อกิจกรรมเพื่อจับคีย์เวิร์ด)';
+        kwList.className = 'text-slate-400 font-mono text-[10px]';
+      }
+    }
+
+    // สร้างกราฟิกแคนวาสแบบละเอียด (Canvas Banner Generator)
+    function generateCanvasBanner(customBgImg = null) {
+      const title = document.getElementById('ev-title').value.trim() || 'หัวข้อการอบรมและประชุม ประจำปีงบประมาณ';
+      const type = document.getElementById('ev-type').value;
+      const desc = document.getElementById('ev-desc').value.trim();
+      const location = document.getElementById('ev-location').value.trim();
+      const startDate = document.getElementById('ev-start-date').value.trim();
+
+      const theme = analyzeEventText(title, type, desc);
+      const canvas = document.getElementById('banner-gen-canvas');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+
+      ctx.clearRect(0, 0, W, H);
+
+      // ถ้ามีภาพพื้นหลัง AI โหลดมา
+      if (customBgImg) {
+        ctx.drawImage(customBgImg, 0, 0, W, H);
+        // เลเยอร์ Gradient Overlay ให้ตัวหนังสืออ่านง่ายคมชัด
+        const ov = ctx.createLinearGradient(0, 0, W, 0);
+        ov.addColorStop(0, 'rgba(15, 23, 42, 0.92)');
+        ov.addColorStop(0.55, 'rgba(15, 23, 42, 0.78)');
+        ov.addColorStop(1, 'rgba(15, 23, 42, 0.45)');
+        ctx.fillStyle = ov;
+        ctx.fillRect(0, 0, W, H);
+      } else {
+        // วาด Background Gradient Mesh
+        const grad = ctx.createLinearGradient(0, 0, W, H);
+        grad.addColorStop(0, theme.gradient[0]);
+        grad.addColorStop(0.4, theme.gradient[1]);
+        grad.addColorStop(0.8, theme.gradient[2]);
+        grad.addColorStop(1, theme.gradient[3] || theme.gradient[2]);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        // วาดวงกลมเรืองแสง (Glowing Radial Orbs)
+        const orb1 = ctx.createRadialGradient(W * 0.85, H * 0.2, 10, W * 0.85, H * 0.2, 380);
+        orb1.addColorStop(0, theme.shapes[0] + '66');
+        orb1.addColorStop(0.7, theme.shapes[1] + '22');
+        orb1.addColorStop(1, 'transparent');
+        ctx.fillStyle = orb1;
+        ctx.fillRect(0, 0, W, H);
+
+        const orb2 = ctx.createRadialGradient(W * 0.15, H * 0.9, 10, W * 0.15, H * 0.9, 320);
+        orb2.addColorStop(0, theme.shapes[2] + '55');
+        orb2.addColorStop(1, 'transparent');
+        ctx.fillStyle = orb2;
+        ctx.fillRect(0, 0, W, H);
+
+        // วาดลายเส้น Geometric Circuit & Floating Polygons
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.lineWidth = 1.5;
+        for (let x = 40; x < W; x += 100) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x + 120, H);
+          ctx.stroke();
+        }
+        // วาด Floating Shapes ด้านขวา
+        const shift = (bannerStyleSeed * 37) % 60;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+        ctx.beginPath();
+        ctx.roundRect(W - 280 + shift, 60, 200, 200, 32);
+        ctx.fill();
+
+        ctx.strokeStyle = theme.accent + '44';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(W - 240 + shift, 100, 180, 180, 28);
+        ctx.stroke();
+
+        ctx.fillStyle = theme.shapes[0] + '33';
+        ctx.beginPath();
+        ctx.arc(W - 140 + shift, 200, 50, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // วาดแถบตกแต่งมุมขอบ
+      ctx.fillStyle = theme.accent;
+      ctx.fillRect(0, 0, 8, H);
+
+      // วาด Badge หมวดหมู่ด้านบนซ้าย
+      const badgeText = theme.badge;
+      ctx.font = 'bold 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      const badgeWidth = ctx.measureText(badgeText).width + 36;
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(60, 52, badgeWidth, 32, 16);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(badgeText, 78, 73);
+
+      // ป้ายประเภทกิจกรรม (Training / Meeting)
+      const typeLabel = type === 'meeting' ? '📌 การประชุมคณะกรรมการ / ราชการ' : '🎯 การฝึกอบรมเชิงปฏิบัติการ';
+      ctx.font = '600 14px "Noto Sans Thai", "Prompt", sans-serif';
+      ctx.fillStyle = theme.accent;
+      ctx.fillText(typeLabel, 60 + badgeWidth + 18, 73);
+      ctx.restore();
+
+      // วาดข้อความชื่อกิจกรรม (Wrap text 1-2 lines)
+      ctx.save();
+      ctx.font = 'bold 38px "Noto Sans Thai", "Prompt", "Sarabun", sans-serif';
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.7)';
+      ctx.shadowBlur = 12;
+      ctx.shadowOffsetX = 2;
+      ctx.shadowOffsetY = 2;
+
+      const maxWidth = W - 320;
+      const words = title.split(' ');
+      let line = '';
+      let y = 155;
+      const lineHeight = 52;
+      let linesDrawn = 0;
+
+      // Smart Thai text wrapping
+      for (let n = 0; n < words.length; n++) {
+        const testLine = line + (line ? ' ' : '') + words[n];
+        const metrics = ctx.measureText(testLine);
+        if (metrics.width > maxWidth && n > 0 && linesDrawn < 2) {
+          ctx.fillText(line, 60, y);
+          line = words[n];
+          y += lineHeight;
+          linesDrawn++;
+        } else {
+          line = testLine;
+        }
+      }
+      ctx.fillText(line, 60, y);
+      ctx.restore();
+
+      // วาดคำอธิบายย่อ (Sub-description)
+      if (desc) {
+        ctx.save();
+        ctx.font = '400 16px "Noto Sans Thai", "Sarabun", sans-serif';
+        ctx.fillStyle = 'rgba(241, 245, 249, 0.88)';
+        const cleanDesc = desc.replace(/\r?\n/g, ' ').substring(0, 110) + (desc.length > 110 ? '...' : '');
+        ctx.fillText(cleanDesc, 60, y + 44);
+        ctx.restore();
+      }
+
+      // วาดแถบล่าง (วัน เวลา สถานที่)
+      const bottomY = H - 55;
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.fillRect(60, bottomY - 20, W - 120, 1);
+
+      ctx.font = '500 14px "Noto Sans Thai", "Sarabun", sans-serif';
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
+      const infoParts = [];
+      if (startDate) infoParts.push('📅 ' + startDate);
+      if (location) infoParts.push('📍 ' + location);
+      infoParts.push('🏛️ ระบบลงทะเบียนและประชาสัมพันธ์กิจกรรม');
+      ctx.fillText(infoParts.join('   |   '), 60, bottomY + 12);
+
+      // โลโก้/เครื่องหมายมุมขวาล่าง
+      ctx.font = 'bold 13px -apple-system, sans-serif';
+      ctx.fillStyle = theme.accent;
+      ctx.fillText('ONLINE REGISTRATION SYSTEM', W - 320, bottomY + 12);
+      ctx.restore();
+
+      // แปลงเป็น Data URL
+      const dataUrl = canvas.toDataURL('image/png', 0.92);
+      setBannerImage(dataUrl);
+      return dataUrl;
+    }
+
+    // ฟังก์ชันเจนภาพผ่าน AI (Pollinations AI) พร้อมผสานตัวอักษรไทย
+    function generateAiBanner() {
+      const title = document.getElementById('ev-title').value.trim();
+      if (!title) {
+        alert('กรุณากรอก "ชื่อหัวข้อการอบรมหรือการประชุม" ก่อน เพื่อให้ AI วิเคราะห์ข้อความและเจนภาพที่ตรงกับกิจกรรม');
+        document.getElementById('ev-title').focus();
+        return;
+      }
+
+      const type = document.getElementById('ev-type').value;
+      const desc = document.getElementById('ev-desc').value.trim();
+      const theme = analyzeEventText(title, type, desc);
+
+      const loadingBox = document.getElementById('banner-gen-loading');
+      const statusText = document.getElementById('banner-gen-status-text');
+      loadingBox.classList.remove('hidden');
+      statusText.textContent = `วิเคราะห์หมวดหมู่: "${theme.nameTh}" กำลังสร้างภาพ...`;
+      lucide.createIcons();
+
+      const seed = Math.floor(100000 + Math.random() * 900000);
+      const promptQuery = encodeURIComponent(`${theme.prompt}, vivid atmospheric lighting, ultra high quality banner graphic background`);
+      const aiImageUrl = `https://image.pollinations.ai/prompt/${promptQuery}?width=1200&height=480&nologo=true&seed=${seed}`;
+
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+
+      const timeoutId = setTimeout(() => {
+        // หากเครือข่ายช้าเกิน 10 วินาที ให้ใช้ Canvas Graphic อัตโนมัติ
+        statusText.textContent = 'เครือข่ายใช้เวลานาน สลับไปใช้กราฟิกความละเอียดสูงอัตโนมัติ...';
+        setTimeout(() => {
+          generateCanvasBanner();
+          loadingBox.classList.add('hidden');
+        }, 500);
+      }, 12000);
+
+      img.onload = function () {
+        clearTimeout(timeoutId);
+        try {
+          // วาดภาพ AI ลงบน Canvas พร้อมพิมพ์ตัวอักษรไทยที่คมชัด
+          generateCanvasBanner(img);
+        } catch (e) {
+          // หากติด CORS canvas ให้ใช้ URL ภาพโดยตรง
+          setBannerImage(aiImageUrl);
+        }
+        loadingBox.classList.add('hidden');
+      };
+
+      img.onerror = function () {
+        clearTimeout(timeoutId);
+        // หากโหลดภาพ AI ล้มเหลว (เช่น ออฟไลน์) ให้สร้าง Canvas Graphic ทันที
+        generateCanvasBanner();
+        loadingBox.classList.add('hidden');
+      };
+
+      img.src = aiImageUrl;
+    }
+
+    // Event Listeners สำหรับ Banner Generator
+    document.getElementById('btn-quick-gen-banner').addEventListener('click', generateAiBanner);
+    document.getElementById('btn-gen-ai-banner').addEventListener('click', generateAiBanner);
+    document.getElementById('btn-gen-canvas-banner').addEventListener('click', () => generateCanvasBanner());
+    
+    document.getElementById('btn-random-banner-style').addEventListener('click', () => {
+      bannerStyleSeed++;
+      generateCanvasBanner();
+    });
+
+    document.getElementById('btn-clear-banner').addEventListener('click', () => {
+      if (confirm('ต้องการลบภาพแบนเนอร์นี้หรือไม่?')) {
+        setBannerImage('');
+      }
+    });
+
+    document.getElementById('btn-toggle-custom-url').addEventListener('click', () => {
+      const box = document.getElementById('custom-banner-url-box');
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) {
+        document.getElementById('custom-banner-url-input').focus();
+      }
+    });
+
+    document.getElementById('btn-apply-custom-url').addEventListener('click', () => {
+      const url = document.getElementById('custom-banner-url-input').value.trim();
+      if (!url) return alert('กรุณาระบุ URL รูปภาพ');
+      setBannerImage(url);
+      document.getElementById('custom-banner-url-box').classList.add('hidden');
+    });
+
+    // ตรวจจับข้อความแบบ Realtime ขณะพิมพ์ชื่อกิจกรรมหรือเลือกประเภท
+    let titleDebounceTimer = null;
+    document.getElementById('ev-title').addEventListener('input', () => {
+      clearTimeout(titleDebounceTimer);
+      titleDebounceTimer = setTimeout(updateBannerThemeInfo, 250);
+    });
+    document.getElementById('ev-type').addEventListener('change', updateBannerThemeInfo);
+    document.getElementById('ev-desc').addEventListener('input', () => {
+      clearTimeout(titleDebounceTimer);
+      titleDebounceTimer = setTimeout(updateBannerThemeInfo, 300);
+    });
+
+    // เริ่มต้นโหลดข้อมูล
+    loadAdminEvents();
+  </script>
+</body>
+</html>

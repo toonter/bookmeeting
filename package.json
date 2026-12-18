@@ -1,0 +1,21 @@
+{
+  "name": "event-registration-system",
+  "version": "1.0.0",
+  "description": "ระบบลงทะเบียนการเข้าอบรมและประชุม (Event Registration System)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "registration",
+    "event",
+    "training",
+    "meeting"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2"
+  }
+}

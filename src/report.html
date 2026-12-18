@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>หน้ารายงานชีตและแดชบอร์ดสถิติ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+  <style>
+    body { font-family: 'Prompt', 'Sarabun', sans-serif; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background-color: white !important; }
+      table { font-size: 11px !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 flex flex-col">
+
+  <header class="bg-slate-900 text-white sticky top-0 z-40 shadow-md no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <a href="<?= scriptUrl ?>?page=admin" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        </a>
+        <div>
+          <h1 id="header-title" class="text-sm sm:text-base font-bold tracking-tight truncate max-w-md">กำลังโหลดข้อมูล...</h1>
+          <p class="text-[11px] text-indigo-300 font-sarabun">Google Apps Script Spreadsheet Sheet & Dashboard</p>
+        </div>
+      </div>
+      <div class="flex items-center space-x-2">
+        <button onclick="loadData()" class="p-2 text-xs text-slate-300 hover:text-white rounded-lg hover:bg-slate-800 transition flex items-center space-x-1">
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">รีเฟรช</span>
+        </button>
+        <a href="<?= scriptUrl ?>?page=admin" class="text-xs px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium transition">
+          กลับแดชบอร์ด
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- Tabs -->
+    <div class="bg-white p-2 rounded-2xl border border-slate-200 shadow-xs mb-6 flex flex-wrap items-center justify-between gap-3 no-print">
+      <div class="flex items-center space-x-2">
+        <button id="tab-sheet-btn" class="px-5 py-2.5 rounded-xl font-bold text-xs bg-indigo-600 text-white shadow-xs flex items-center space-x-2">
+          <i data-lucide="table-2" class="w-4 h-4"></i>
+          <span>ตารางข้อมูลชีต (Spreadsheet Sheet)</span>
+        </button>
+        <button id="tab-dash-btn" class="px-5 py-2.5 rounded-xl font-bold text-xs text-slate-600 hover:bg-slate-100 flex items-center space-x-2">
+          <i data-lucide="pie-chart" class="w-4 h-4"></i>
+          <span>แดชบอร์ดสถิติ (Analytics Dashboard)</span>
+        </button>
+      </div>
+
+      <div class="flex items-center space-x-4 px-3 text-xs font-sarabun text-slate-500">
+        <div>ลงทะเบียน: <strong id="mini-stat-total" class="text-slate-900 font-bold">0</strong> คน</div>
+        <div class="h-3 w-px bg-slate-200"></div>
+        <div>เช็คชื่อแล้ว: <strong id="mini-stat-checked" class="text-emerald-600 font-bold">0</strong> คน</div>
+      </div>
+    </div>
+
+    <!-- Sheet View -->
+    <div id="view-sheet" class="space-y-4">
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4 no-print">
+        <div class="flex flex-wrap items-center gap-3 flex-grow">
+          <div class="relative w-full sm:w-64">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+            <input type="text" id="sheet-search" placeholder="ค้นหาชื่อ, รหัส, เบอร์โทร..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+          </div>
+          <select id="filter-checkin" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
+            <option value="all">สถานะเช็คชื่อ: ทั้งหมด</option>
+            <option value="checked">เช็คชื่อแล้ว</option>
+            <option value="pending">ยังไม่เช็คชื่อ</option>
+          </select>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-export-excel" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs flex items-center space-x-1.5">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+            <span>ส่งออก Excel (.xlsx)</span>
+          </button>
+          <button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium flex items-center space-x-1.5">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            <span>พิมพ์ใบรายชื่อ</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                <th class="py-3 px-3.5 text-center w-12 border-r border-slate-200">#</th>
+                <th class="py-3 px-3.5 w-32 border-r border-slate-200">รหัสลงทะเบียน</th>
+                <th class="py-3 px-4 border-r border-slate-200">ชื่อ - นามสกุล</th>
+                <th class="py-3 px-3.5 border-r border-slate-200">หน่วยงาน / ฝ่าย</th>
+                <th class="py-3 px-3.5 border-r border-slate-200">ตำแหน่ง</th>
+                <th class="py-3 px-3.5 border-r border-slate-200">เบอร์โทรศัพท์</th>
+                <th class="py-3 px-3.5 border-r border-slate-200">อีเมล</th>
+                <th class="py-3 px-3.5 text-center w-36 border-r border-slate-200">สถานะเช็คชื่อ</th>
+                <th class="py-3 px-3.5 text-center w-20 no-print">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="sheet-table-body" class="divide-y divide-slate-100 font-sarabun text-slate-700">
+              <tr><td colspan="9" class="py-10 text-center text-slate-400">กำลังโหลดข้อมูล...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dashboard View -->
+    <div id="view-dashboard" class="hidden space-y-6">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+          <span class="text-xs font-semibold uppercase text-slate-500">ยอดลงทะเบียน</span>
+          <h3 id="dash-total" class="text-2xl font-bold text-slate-900 mt-1">0</h3>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+          <span class="text-xs font-semibold uppercase text-slate-500">เช็คชื่อแล้ว</span>
+          <h3 id="dash-checked" class="text-2xl font-bold text-emerald-600 mt-1">0</h3>
+          <p id="dash-rate" class="text-xs text-emerald-600 font-semibold mt-0.5">0%</p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+          <span class="text-xs font-semibold uppercase text-slate-500">ยังไม่เช็คชื่อ</span>
+          <h3 id="dash-pending" class="text-2xl font-bold text-amber-600 mt-1">0</h3>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+          <span class="text-xs font-semibold uppercase text-slate-500">ที่นั่งคงเหลือ</span>
+          <h3 id="dash-seats-left" class="text-2xl font-bold text-blue-600 mt-1">0</h3>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+          <h4 class="text-sm font-bold text-slate-900 mb-2">แนวโน้มการลงทะเบียนตามวัน</h4>
+          <div class="h-64 relative"><canvas id="chart-timeline"></canvas></div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+          <h4 class="text-sm font-bold text-slate-900 mb-2">สัดส่วนการเช็คชื่อ</h4>
+          <div class="h-64 relative"><canvas id="chart-attendance"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    lucide.createIcons();
+    const SCRIPT_URL = '<?= scriptUrl ?>';
+    const targetEventId = '<?= (params && params.id) ? params.id : 1 ?>';
+
+    let currentEvent = null;
+    let registrations = [];
+    let chartTimeline = null;
+    let chartAttendance = null;
+
+    // Tab switcher
+    const tabSheetBtn = document.getElementById('tab-sheet-btn');
+    const tabDashBtn = document.getElementById('tab-dash-btn');
+    const viewSheet = document.getElementById('view-sheet');
+    const viewDash = document.getElementById('view-dashboard');
+
+    tabSheetBtn.addEventListener('click', () => {
+      tabSheetBtn.className = 'px-5 py-2.5 rounded-xl font-bold text-xs bg-indigo-600 text-white shadow-xs flex items-center space-x-2';
+      tabDashBtn.className = 'px-5 py-2.5 rounded-xl font-bold text-xs text-slate-600 hover:bg-slate-100 flex items-center space-x-2';
+      viewSheet.classList.remove('hidden');
+      viewDash.classList.add('hidden');
+    });
+
+    tabDashBtn.addEventListener('click', () => {
+      tabDashBtn.className = 'px-5 py-2.5 rounded-xl font-bold text-xs bg-indigo-600 text-white shadow-xs flex items-center space-x-2';
+      tabSheetBtn.className = 'px-5 py-2.5 rounded-xl font-bold text-xs text-slate-600 hover:bg-slate-100 flex items-center space-x-2';
+      viewDash.classList.remove('hidden');
+      viewSheet.classList.add('hidden');
+      loadDashboard();
+    });
+
+    function loadData() {
+      google.script.run
+        .withSuccessHandler(res => {
+          if (!res || !res.success) return;
+          currentEvent = res.event;
+          registrations = res.registrations || [];
+          document.getElementById('header-title').textContent = currentEvent.title;
+          document.title = `รายงานชีต: ${currentEvent.title}`;
+          renderSheet();
+        })
+        .apiGetRegistrations(targetEventId);
+    }
+
+    function renderSheet() {
+      const q = document.getElementById('sheet-search').value.toLowerCase().trim();
+      const statusF = document.getElementById('filter-checkin').value;
+
+      const filtered = registrations.filter(r => {
+        const matchQ = !q || (r.full_name && r.full_name.toLowerCase().includes(q)) || (r.registration_code && r.registration_code.toLowerCase().includes(q)) || (r.phone && r.phone.includes(q)) || (r.department && r.department.toLowerCase().includes(q));
+        const matchStatus = statusF === 'all' || (statusF === 'checked' && r.checked_in === 1) || (statusF === 'pending' && r.checked_in === 0);
+        return matchQ && matchStatus;
+      });
+
+      const checkedCount = registrations.filter(r => r.checked_in === 1).length;
+      document.getElementById('mini-stat-total').textContent = registrations.length;
+      document.getElementById('mini-stat-checked').textContent = checkedCount;
+
+      const tbody = document.getElementById('sheet-table-body');
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="py-10 text-center text-slate-400">ไม่พบข้อมูลตามเงื่อนไขที่ค้นหา</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((r, i) => {
+        const isChecked = r.checked_in === 1;
+        const ticketUrl = `${SCRIPT_URL}?page=ticket&code=${r.registration_code}`;
+
+        return `
+          <tr class="hover:bg-slate-50 border-b border-slate-100 ${isChecked ? 'bg-emerald-50/20' : ''}">
+            <td class="py-3 px-3.5 text-center font-bold text-slate-400 border-r border-slate-100">${i + 1}</td>
+            <td class="py-3 px-3.5 font-mono font-bold text-indigo-700 border-r border-slate-100">
+              <a href="${ticketUrl}" target="_blank" class="hover:underline flex items-center space-x-1">
+                <span>${r.registration_code}</span>
+                <i data-lucide="external-link" class="w-3 h-3 text-slate-400 no-print"></i>
+              </a>
+            </td>
+            <td class="py-3 px-4 font-bold text-slate-900 border-r border-slate-100">${r.full_name}</td>
+            <td class="py-3 px-3.5 text-slate-700 border-r border-slate-100">${r.department || '-'}</td>
+            <td class="py-3 px-3.5 text-slate-600 border-r border-slate-100">${r.position || '-'}</td>
+            <td class="py-3 px-3.5 text-slate-600 border-r border-slate-100">${r.phone || '-'}</td>
+            <td class="py-3 px-3.5 text-slate-600 border-r border-slate-100">${r.email || '-'}</td>
+            <td class="py-3 px-3.5 text-center border-r border-slate-100">
+              <button onclick="toggleCheckIn(${r.id}, ${!isChecked})"
+                class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold ${isChecked ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}">
+                <i data-lucide="${isChecked ? 'check-circle' : 'circle'}" class="w-3.5 h-3.5 ${isChecked ? 'text-emerald-600' : 'text-slate-400'}"></i>
+                <span>${isChecked ? 'มาแล้ว' : 'ยังไม่มา'}</span>
+              </button>
+            </td>
+            <td class="py-3 px-3.5 text-center no-print">
+              <button onclick="deleteRegistration(${r.id})" class="p-1 text-slate-400 hover:text-red-600 rounded">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    document.getElementById('sheet-search').addEventListener('input', renderSheet);
+    document.getElementById('filter-checkin').addEventListener('change', renderSheet);
+
+    window.toggleCheckIn = function(id, status) {
+      google.script.run
+        .withSuccessHandler(res => {
+          const item = registrations.find(r => r.id == id);
+          if (item) item.checked_in = status ? 1 : 0;
+          renderSheet();
+        })
+        .apiToggleCheckIn(id, status);
+    };
+
+    window.deleteRegistration = function(id) {
+      if (!confirm('ต้องการลบข้อมูลผู้ลงทะเบียนนี้ใช่หรือไม่?')) return;
+      google.script.run
+        .withSuccessHandler(res => {
+          registrations = registrations.filter(r => r.id != id);
+          renderSheet();
+        })
+        .apiDeleteRegistration(id);
+    };
+
+    // Export Excel
+    document.getElementById('btn-export-excel').addEventListener('click', () => {
+      if (registrations.length === 0) return alert('ไม่มีข้อมูลสำหรับส่งออก');
+      const rows = registrations.map((r, i) => ({
+        'ลำดับ': i + 1,
+        'รหัสลงทะเบียน': r.registration_code,
+        'ชื่อ - นามสกุล': r.full_name,
+        'หน่วยงาน / ฝ่าย': r.department || '',
+        'ตำแหน่ง': r.position || '',
+        'เบอร์โทรศัพท์': r.phone || '',
+        'อีเมล': r.email || '',
+        'สถานะเช็คชื่อ': r.checked_in === 1 ? 'เช็คชื่อแล้ว' : 'ยังไม่มา',
+        'เวลาลงทะเบียน': r.created_at || ''
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'รายชื่อผู้ลงทะเบียน');
+      XLSX.writeFile(wb, `รายชื่อผู้ลงทะเบียน_${Date.now()}.xlsx`);
+    });
+
+    // Dashboard
+    function loadDashboard() {
+      google.script.run
+        .withSuccessHandler(res => {
+          if (!res || !res.success) return;
+          const s = res.summary;
+          document.getElementById('dash-total').textContent = s.total_registered;
+          document.getElementById('dash-checked').textContent = s.checked_in;
+          document.getElementById('dash-pending').textContent = s.not_checked_in;
+          document.getElementById('dash-seats-left').textContent = s.remaining_seats;
+          document.getElementById('dash-rate').textContent = `อัตราเข้าร่วม ${s.attendance_percent}%`;
+
+          // Timeline Chart
+          const ctxT = document.getElementById('chart-timeline').getContext('2d');
+          if (chartTimeline) chartTimeline.destroy();
+          chartTimeline = new Chart(ctxT, {
+            type: 'line',
+            data: {
+              labels: Object.keys(res.timeline_stats || {}),
+              datasets: [{
+                label: 'จำนวนคน',
+                data: Object.values(res.timeline_stats || {}),
+                borderColor: '#4f46e5',
+                backgroundColor: 'rgba(79, 70, 229, 0.1)',
+                fill: true,
+                tension: 0.3
+              }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+          });
+
+          // Attendance Chart
+          const ctxA = document.getElementById('chart-attendance').getContext('2d');
+          if (chartAttendance) chartAttendance.destroy();
+          chartAttendance = new Chart(ctxA, {
+            type: 'doughnut',
+            data: {
+              labels: ['เช็คชื่อแล้ว', 'ยังไม่มา'],
+              datasets: [{
+                data: [s.checked_in, s.not_checked_in],
+                backgroundColor: ['#10b981', '#cbd5e1']
+              }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, cutout: '65%' }
+          });
+        })
+        .apiGetDashboard(targetEventId);
+    }
+
+    loadData();
+  </script>
+</body>
+</html>

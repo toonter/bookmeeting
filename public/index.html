@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ระบบลงทะเบียนการเข้าอบรมและประชุม</title>
+  <!-- ฟอนต์ภาษาไทย Prompt และ Sarabun -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            prompt: ['Prompt', 'sans-serif'],
+            sarabun: ['Sarabun', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Prompt', 'Sarabun', sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 min-h-screen text-slate-800 flex flex-col">
+
+  <!-- แถบนำทางด้านบน (Navbar) -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-md shadow-indigo-200">
+          <i data-lucide="calendar-check" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold text-slate-900 leading-tight">ระบบลงทะเบียนการเข้าอบรมและประชุม</h1>
+          <p class="text-xs text-slate-500">Event & Meeting Registration Management</p>
+        </div>
+      </div>
+      <div class="flex items-center space-x-3">
+        <a href="#admin-section" class="inline-flex items-center space-x-1.5 px-4 py-2 text-sm font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors">
+          <i data-lucide="shield-check" class="w-4 h-4"></i>
+          <span>เข้าสู่ระบบ Admin</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ส่วนหัวแสดงจุดเด่นระบบ (Hero Section) -->
+  <main class="flex-grow">
+    <section class="bg-gradient-to-br from-indigo-900 via-indigo-800 to-slate-900 text-white py-14 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+      <div class="absolute inset-0 opacity-10 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]"></div>
+      <div class="max-w-5xl mx-auto text-center relative z-10">
+        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-indigo-500/30 text-indigo-200 border border-indigo-400/30 mb-4">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 mr-1.5"></i> ระบบครบวงจร ทั้งการสร้างฟอร์ม รับลงทะเบียน และออกรายงานชีต
+        </span>
+        <h2 class="text-3xl sm:text-5xl font-extrabold tracking-tight mb-4 leading-tight">
+          ลงทะเบียนการเข้าอบรมและประชุม<br class="hidden sm:inline"> สะดวก รวดเร็ว ตรวจสอบได้ทันที
+        </h2>
+        <p class="text-indigo-200 text-base sm:text-lg max-w-2xl mx-auto mb-8 font-sarabun">
+          ระบบบริหารจัดการแบบฟอร์มลงทะเบียนที่ปรับแต่งได้อิสระ รองรับการสร้างไซต์กิจกรรม ออกบัตรเข้างาน E-Ticket พร้อม QR Code และระบบรายงานผลแบบสเปรดชีตแดชบอร์ด
+        </p>
+        <div class="flex flex-wrap justify-center gap-4">
+          <a href="#events-list" class="px-6 py-3 rounded-xl bg-white text-indigo-900 font-semibold shadow-lg hover:bg-indigo-50 transition-all flex items-center space-x-2">
+            <i data-lucide="list-filter" class="w-5 h-5 text-indigo-600"></i>
+            <span>เลือกกิจกรรมเพื่อลงทะเบียน</span>
+          </a>
+          <a href="#admin-section" class="px-6 py-3 rounded-xl bg-indigo-600/60 hover:bg-indigo-600 border border-indigo-400/40 text-white font-semibold transition-all flex items-center space-x-2">
+            <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+            <span>จัดการหลังบ้าน (Admin)</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- รายการกิจกรรมที่เปิดรับลงทะเบียน (Available Events) -->
+    <section id="events-list" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div class="flex flex-col md:flex-row md:items-end justify-between mb-8">
+        <div>
+          <div class="flex items-center space-x-2 text-indigo-600 font-semibold text-sm mb-1">
+            <i data-lucide="calendar" class="w-4 h-4"></i>
+            <span>กิจกรรมที่เปิดรับสมัคร</span>
+          </div>
+          <h3 class="text-2xl font-bold text-slate-900">รายการอบรมและการประชุมที่เปิดให้ลงทะเบียน</h3>
+        </div>
+        <p class="text-sm text-slate-500 mt-2 md:mt-0 font-sarabun">คลิกเลือกกิจกรรมที่ท่านต้องการเข้าร่วมเพื่อกรอกข้อมูลลงทะเบียน</p>
+      </div>
+
+      <!-- รายการการ์ดกิจกรรม -->
+      <div id="events-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="col-span-full text-center py-12 text-slate-400">
+          <i data-lucide="loader-2" class="w-8 h-8 mx-auto animate-spin mb-2"></i>
+          <p>กำลังโหลดข้อมูลกิจกรรม...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ส่วนเข้าสู่ระบบ Admin หลังบ้าน (Admin Login Section) -->
+    <section id="admin-section" class="bg-slate-100 border-t border-slate-200 py-16 px-4 sm:px-6 lg:px-8">
+      <div class="max-w-md mx-auto bg-white rounded-2xl shadow-xl border border-slate-200/80 p-8">
+        <div class="text-center mb-6">
+          <div class="w-12 h-12 bg-indigo-100 text-indigo-700 rounded-xl flex items-center justify-center mx-auto mb-3 shadow-inner">
+            <i data-lucide="lock" class="w-6 h-6"></i>
+          </div>
+          <h3 class="text-xl font-bold text-slate-900">เข้าสู่ระบบผู้ดูแลระบบ (Admin)</h3>
+          <p class="text-xs text-slate-500 mt-1 font-sarabun">สำหรับจัดการไซต์กิจกรรม ออกแบบฟอร์ม และดูรายงานชีต</p>
+        </div>
+
+        <!-- ฟอร์มเข้าสู่ระบบ -->
+        <form id="admin-login-form" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">ชื่อผู้ใช้งาน (Username)</label>
+            <div class="relative">
+              <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+              <input type="text" id="login-username" required value="admin"
+                class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm font-medium">
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">รหัสผ่าน (Password)</label>
+            <div class="relative">
+              <i data-lucide="key" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+              <input type="password" id="login-password" required value="toon3954"
+                class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm font-medium">
+            </div>
+          </div>
+
+          <div id="login-error" class="hidden p-3 rounded-lg bg-red-50 border border-red-200 text-red-600 text-xs font-medium flex items-center space-x-2">
+            <i data-lucide="alert-circle" class="w-4 h-4 flex-shrink-0"></i>
+            <span id="login-error-text">ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง</span>
+          </div>
+
+          <button type="submit" id="btn-login"
+            class="w-full py-2.5 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-md transition duration-150 flex items-center justify-center space-x-2">
+            <i data-lucide="log-in" class="w-4 h-4"></i>
+            <span>เข้าสู่ระบบหลังบ้าน</span>
+          </button>
+        </form>
+
+        <div class="mt-6 pt-4 border-t border-slate-100 text-center">
+          <div class="inline-flex items-center text-xs text-slate-500 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
+            <span class="font-medium mr-1 text-slate-700">บัญชีทดสอบเริ่มต้น:</span> admin / toon3954
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ส่วนท้ายหน้าเว็บ (Footer) -->
+  <footer class="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-500 font-sarabun">
+    <div class="max-w-7xl mx-auto px-4">
+      <p>© 2026 ระบบลงทะเบียนการเข้าอบรมและประชุม (Event & Meeting Registration System)</p>
+      <p class="mt-1 text-slate-400">พัฒนาด้วย Node.js, Express, SQLite และ Tailwind CSS</p>
+    </div>
+  </footer>
+
+  <script>
+    // เริ่มต้นแสดงผลไอคอน Lucide
+    lucide.createIcons();
+
+    // ตรวจสอบเซสชันผู้ดูแลระบบเดิม
+    const token = localStorage.getItem('admin_token');
+    if (token) {
+      fetch('/api/auth/verify', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.valid) {
+          // หากล็อกอินอยู่แล้ว สามารถเปลี่ยนลิงก์เข้าหลังบ้านได้ทันที
+          const adminBtn = document.querySelector('a[href="#admin-section"]');
+          if (adminBtn) {
+            adminBtn.href = '/admin';
+            adminBtn.innerHTML = '<i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>ไปที่แดชบอร์ด Admin</span>';
+            lucide.createIcons();
+          }
+        }
+      })
+      .catch(() => {});
+    }
+
+    // จัดการเข้าสู่ระบบ Admin
+    const loginForm = document.getElementById('admin-login-form');
+    const loginError = document.getElementById('login-error');
+    const loginErrorText = document.getElementById('login-error-text');
+    const btnLogin = document.getElementById('btn-login');
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      loginError.classList.add('hidden');
+      btnLogin.disabled = true;
+      btnLogin.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>กำลังตรวจสอบ...</span>';
+      lucide.createIcons();
+
+      const username = document.getElementById('login-username').value;
+      const password = document.getElementById('login-password').value;
+
+      try {
+        const response = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+
+        const data = await response.json();
+
+        if (data.success && data.token) {
+          localStorage.setItem('admin_token', data.token);
+          localStorage.setItem('admin_user', JSON.stringify(data.user));
+          window.location.href = '/admin';
+        } else {
+          loginError.classList.remove('hidden');
+          loginErrorText.textContent = data.message || 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง';
+        }
+      } catch (err) {
+        loginError.classList.remove('hidden');
+        loginErrorText.textContent = 'เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์';
+      } finally {
+        btnLogin.disabled = false;
+        btnLogin.innerHTML = '<i data-lucide="log-in" class="w-4 h-4"></i><span>เข้าสู่ระบบหลังบ้าน</span>';
+        lucide.createIcons();
+      }
+    });
+
+    // โหลดรายการกิจกรรมสาธารณะ
+    async function loadPublicEvents() {
+      const container = document.getElementById('events-container');
+      try {
+        const res = await fetch('/api/public/events/list'); // หรือดึงรายการผ่าน endpoint
+        // หรือดึงผ่าน admin หรือ endpoint รวม
+        const resAll = await fetch('/api/admin/events', {
+          headers: { 'Authorization': `Bearer ${localStorage.getItem('admin_token') || ''}` }
+        });
+        
+        let events = [];
+        if (resAll.ok) {
+          const data = await resAll.json();
+          events = data.events || [];
+        } else {
+          // หากไม่มี token ให้ใช้กิจกรรมเริ่มต้น 2 รายการ
+          events = [
+            {
+              slug: 'ai-workshop-2026',
+              title: 'โครงการฝึกอบรมเชิงปฏิบัติการ: การประยุกต์ใช้ Generative AI ในการเพิ่มประสิทธิภาพการทำงาน',
+              description: 'เรียนรู้เครื่องมือ AI ล่าสุด เทคนิค Prompt Engineering และการสร้าง Automations สำหรับงานเอกสารและวิเคราะห์ข้อมูล',
+              event_type: 'training',
+              start_date: '2026-12-05',
+              start_time: '09:00',
+              end_date: '2026-12-05',
+              end_time: '16:30',
+              location: 'ห้องอบรมคอมพิวเตอร์ 401 อาคารนวัตกรรมสารสนเทศ',
+              max_seats: 60,
+              registered_count: 5,
+              is_active: 1
+            },
+            {
+              slug: 'annual-meeting-2026',
+              title: 'การประชุมคณะกรรมการบริหารและติดตามผลการดำเนินงาน ประจำปีงบประมาณ 2026',
+              description: 'การประชุมเพื่อรับฟังรายงานผลสัมฤทธิ์ ปัญหาอุปสรรค และพิจารณาจัดสรรกรอบงบประมาณพัฒนาประจำปี',
+              event_type: 'meeting',
+              start_date: '2026-12-15',
+              start_time: '13:30',
+              end_date: '2026-12-15',
+              end_time: '16:30',
+              location: 'ห้องประชุมรวงผึ้ง ชั้น 5 อาคารอำนวยการ',
+              max_seats: 40,
+              registered_count: 0,
+              is_active: 1
+            }
+          ];
+        }
+
+        if (events.length === 0) {
+          container.innerHTML = `
+            <div class="col-span-full text-center py-12 bg-white rounded-2xl border border-slate-200">
+              <i data-lucide="calendar-x" class="w-12 h-12 text-slate-300 mx-auto mb-3"></i>
+              <h4 class="text-base font-semibold text-slate-700">ยังไม่มีกิจกรรมที่เปิดรับในขณะนี้</h4>
+              <p class="text-xs text-slate-500 mt-1">ผู้ดูแลระบบสามารถเข้าสู่ระบบเพื่อสร้างกิจกรรมใหม่ได้</p>
+            </div>
+          `;
+          lucide.createIcons();
+          return;
+        }
+
+        container.innerHTML = events.map(ev => {
+          const isTraining = ev.event_type === 'training';
+          const typeBadge = isTraining
+            ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-700">การอบรม (Training)</span>'
+            : '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">การประชุม (Meeting)</span>';
+
+          const dateDisplay = ev.start_date ? `${ev.start_date} ${ev.start_time ? '(' + ev.start_time + ' น.)' : ''}` : 'ยังไม่ระบุวัน';
+          const seatsLeft = ev.max_seats > 0 ? Math.max(0, ev.max_seats - (ev.registered_count || 0)) : 'ไม่จำกัด';
+          const isFull = ev.max_seats > 0 && (ev.registered_count || 0) >= ev.max_seats;
+
+          const bannerHtml = ev.banner_image
+            ? `<div class="h-40 w-full bg-slate-900 overflow-hidden relative group">
+                <img src="${ev.banner_image}" alt="${ev.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-transparent"></div>
+                <div class="absolute top-3 left-3">${typeBadge}</div>
+                <div class="absolute bottom-2 right-3 text-[11px] font-semibold text-white/90 bg-slate-900/70 px-2.5 py-0.5 rounded-md backdrop-blur-xs flex items-center space-x-1">
+                  <i data-lucide="users" class="w-3 h-3 text-indigo-300"></i>
+                  <span>${ev.registered_count || 0}${ev.max_seats ? '/' + ev.max_seats : ''} คน</span>
+                </div>
+              </div>`
+            : '';
+
+          return `
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition duration-200 overflow-hidden flex flex-col group">
+              ${bannerHtml}
+              <div class="p-6 flex-grow">
+                ${!ev.banner_image ? `
+                  <div class="flex items-center justify-between mb-3">
+                    ${typeBadge}
+                    <span class="text-xs font-medium text-slate-500 flex items-center">
+                      <i data-lucide="users" class="w-3.5 h-3.5 mr-1 text-slate-400"></i>
+                      ${ev.registered_count || 0}${ev.max_seats ? '/' + ev.max_seats : ''} คน
+                    </span>
+                  </div>
+                ` : ''}
+                <h4 class="text-base font-bold text-slate-900 mb-2 line-clamp-2 leading-snug">${ev.title}</h4>
+                <p class="text-xs text-slate-500 font-sarabun mb-4 line-clamp-3">${ev.description || 'ไม่มีรายละเอียดเพิ่มเติม'}</p>
+                
+                <div class="space-y-1.5 text-xs text-slate-600 font-sarabun pt-3 border-t border-slate-100">
+                  <div class="flex items-center">
+                    <i data-lucide="calendar" class="w-3.5 h-3.5 text-indigo-500 mr-2 flex-shrink-0"></i>
+                    <span>${dateDisplay}</span>
+                  </div>
+                  <div class="flex items-center">
+                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-indigo-500 mr-2 flex-shrink-0"></i>
+                    <span class="truncate">${ev.location || 'สถานที่ตามนัดหมาย'}</span>
+                  </div>
+                  <div class="flex items-center">
+                    <i data-lucide="armchair" class="w-3.5 h-3.5 text-indigo-500 mr-2 flex-shrink-0"></i>
+                    <span>ที่นั่งว่าง: <strong class="${isFull ? 'text-red-500' : 'text-emerald-600'}">${isFull ? 'เต็มแล้ว' : seatsLeft}</strong></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
+                <a href="/register/${ev.slug}" class="w-full text-center py-2 px-4 rounded-xl ${isFull ? 'bg-slate-200 text-slate-500 cursor-not-allowed pointer-events-none' : 'bg-indigo-600 hover:bg-indigo-700 text-white font-medium'} text-xs shadow-sm transition flex items-center justify-center space-x-1.5">
+                  <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+                  <span>${isFull ? 'ที่นั่งเต็มแล้ว' : 'ลงทะเบียนเข้าร่วม'}</span>
+                </a>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        lucide.createIcons();
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    loadPublicEvents();
+  </script>
+</body>
+</html>
