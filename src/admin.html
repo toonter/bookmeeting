@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@400;600;700&family=Prompt:wght@300;400;500;600;700;800&family=Sarabun:wght@300;400;500;600;700&display=swap"
     rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -47,7 +47,14 @@
           <span class="font-medium text-slate-200">admin</span>
 
           <!-- กล่องข้อมูลผู้ใช้ที่ล็อกอิน -->
-          <div id="user-nav-box" class="hidden flex items-center space-x-3">
+          <div id="user-nav-box" class="hidden flex items-center space-x-2.5">
+            <!-- ปุ่มจัดการลายเซ็นผู้ลงนาม (สำหรับ Admin เท่านั้น) -->
+            <button type="button" id="btn-open-signatory-mgmt"
+              class="hidden px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-xs font-semibold text-white flex items-center space-x-1.5 transition shadow-xs">
+              <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i>
+              <span>ลายเซ็นผู้ลงนาม</span>
+            </button>
+
             <!-- ปุ่มจัดการผู้ใช้งาน (สำหรับ Admin เท่านั้น) -->
             <button type="button" id="btn-open-user-mgmt"
               class="hidden px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white flex items-center space-x-1.5 transition shadow-xs">
@@ -159,19 +166,37 @@
     <div id="events-list-container" class="space-y-4"></div>
   </main>
 
-  <!-- Modal สร้าง/แก้ไข Event & Form Builder -->
+  <!-- Modal สร้าง/แก้ไข Event & Form Builder & เกียรติบัตรออนไลน์ -->
   <div id="event-modal"
     class="fixed inset-0 z-50 hidden overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-6xl w-full max-h-[94vh] flex flex-col overflow-hidden">
       <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
         <h3 id="modal-title" class="text-base font-bold">สร้างกิจกรรมใหม่และออกแบบฟอร์ม</h3>
         <button id="btn-close-modal" class="text-slate-400 hover:text-white p-1"><i data-lucide="x"
             class="w-5 h-5"></i></button>
       </div>
 
+      <!-- แถบแท็บนำทางภายในโมดอล -->
+      <div class="px-6 pt-3 bg-slate-50 border-b border-slate-200 flex space-x-6 text-xs font-semibold overflow-x-auto flex-shrink-0">
+        <button type="button" id="tab-btn-info" class="pb-3 text-indigo-600 border-b-2 border-indigo-600 flex items-center space-x-1.5 whitespace-nowrap">
+          <i data-lucide="info" class="w-4 h-4"></i>
+          <span>1. ข้อมูลกิจกรรม & แบนเนอร์</span>
+        </button>
+        <button type="button" id="tab-btn-form" class="pb-3 text-slate-400 hover:text-slate-700 flex items-center space-x-1.5 whitespace-nowrap">
+          <i data-lucide="sliders" class="w-4 h-4"></i>
+          <span>2. ออกแบบฟอร์มลงทะเบียน</span>
+        </button>
+        <button type="button" id="tab-btn-cert" class="pb-3 text-slate-400 hover:text-slate-700 flex items-center space-x-1.5 whitespace-nowrap">
+          <i data-lucide="award" class="w-4 h-4"></i>
+          <span>3. เกียรติบัตรออนไลน์</span>
+          <span id="tab-cert-badge" class="px-1.5 py-0.2 rounded text-[10px] bg-slate-200 text-slate-600">ปิด</span>
+        </button>
+      </div>
+
       <div class="flex-grow overflow-y-auto p-6 space-y-4">
         <form id="event-editor-form" class="space-y-4">
           <input type="hidden" id="edit-event-id" value="">
+          <div id="tab-content-info" class="space-y-4">
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div class="md:col-span-2">
               <div class="flex items-center justify-between mb-1">
@@ -324,9 +349,10 @@
               </select>
             </div>
           </div>
+          </div>
 
           <!-- Form Builder Section -->
-          <div class="pt-4 border-t border-slate-200 space-y-3">
+          <div id="tab-content-form" class="hidden space-y-3">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <h4 class="text-xs font-bold text-slate-900 flex items-center space-x-1.5">
@@ -381,6 +407,196 @@
                 <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                 <span>เพิ่มช่องข้อมูล</span>
               </button>
+            </div>
+          </div>
+
+          <!-- แท็บที่ 3: ออกแบบเกียรติบัตรออนไลน์ (Certificate Designer) -->
+          <div id="tab-content-cert" class="hidden space-y-4">
+            <!-- สวิตช์เปิด/ปิด ระบบเกียรติบัตรออนไลน์ -->
+            <div class="p-4 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50/80 via-white to-indigo-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-xs flex-shrink-0">
+                  <i data-lucide="award" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h4 class="text-xs font-bold text-slate-900">ระบบเกียรติบัตรออนไลน์ตามหัวข้อกิจกรรม</h4>
+                  <p class="text-[11px] text-slate-500 font-sarabun">ผู้เข้าร่วมสามารถดาวน์โหลดเกียรติบัตรความละเอียดสูง พร้อมลายเซ็นผู้ลงนามและ QR Code ตรวจสอบได้</p>
+                </div>
+              </div>
+              <label class="inline-flex items-center space-x-2.5 cursor-pointer bg-white px-3.5 py-2 rounded-xl border border-slate-200 shadow-2xs flex-shrink-0">
+                <input type="checkbox" id="ev-cert-enabled" class="w-4 h-4 rounded text-amber-600 focus:ring-amber-500">
+                <span class="text-xs font-bold text-slate-800">เปิดใช้งานเกียรติบัตรออนไลน์</span>
+              </label>
+            </div>
+
+            <div id="cert-designer-workspace" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              <!-- ฝั่งซ้าย: ตั้งค่าพื้นหลัง ข้อความ การจัดเรียง และผู้ลงนาม -->
+              <div class="lg:col-span-7 space-y-4">
+                <!-- 1. เทมเพลตร่วมสมัย & พื้นหลัง -->
+                <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
+                  <div class="flex items-center justify-between">
+                    <h5 class="text-xs font-bold text-slate-900 flex items-center space-x-1.5">
+                      <i data-lucide="palette" class="w-4 h-4 text-indigo-600"></i>
+                      <span>1. ดีไซน์ร่วมสมัย &amp; พื้นหลังเกียรติบัตร</span>
+                    </h5>
+                    <button type="button" id="btn-cert-clear-bg" class="hidden text-[11px] text-red-600 hover:underline font-medium">
+                      ล้างภาพพื้นหลัง
+                    </button>
+                  </div>
+
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <button type="button" data-cert-tpl="modern_gold" class="cert-tpl-btn p-2 rounded-xl border-2 border-indigo-600 bg-white text-left transition hover:shadow-xs">
+                      <div class="h-7 rounded-md bg-gradient-to-r from-slate-900 via-amber-400 to-amber-100 mb-1.5 border border-slate-200"></div>
+                      <p class="text-[11px] font-bold text-slate-800">ทอง-กรมท่า</p>
+                      <p class="text-[10px] text-slate-400">ร่วมสมัยทางการ</p>
+                    </button>
+                    <button type="button" data-cert-tpl="minimal_emerald" class="cert-tpl-btn p-2 rounded-xl border border-slate-200 bg-white text-left transition hover:shadow-xs">
+                      <div class="h-7 rounded-md bg-gradient-to-r from-emerald-800 via-teal-500 to-white mb-1.5 border border-slate-200"></div>
+                      <p class="text-[11px] font-bold text-slate-800">เขียวมรกต</p>
+                      <p class="text-[10px] text-slate-400">มินิมอลสะอาดตา</p>
+                    </button>
+                    <button type="button" data-cert-tpl="royal_indigo" class="cert-tpl-btn p-2 rounded-xl border border-slate-200 bg-white text-left transition hover:shadow-xs">
+                      <div class="h-7 rounded-md bg-gradient-to-r from-indigo-900 via-indigo-400 to-purple-100 mb-1.5 border border-slate-200"></div>
+                      <p class="text-[11px] font-bold text-slate-800">คราม-ม่วง</p>
+                      <p class="text-[10px] text-slate-400">โมเดิร์นการ์ด</p>
+                    </button>
+                    <button type="button" data-cert-tpl="executive_dark" class="cert-tpl-btn p-2 rounded-xl border border-slate-200 bg-white text-left transition hover:shadow-xs">
+                      <div class="h-7 rounded-md bg-gradient-to-r from-slate-950 via-slate-800 to-amber-500 mb-1.5 border border-slate-200"></div>
+                      <p class="text-[11px] font-bold text-slate-800">โมเดิร์นเข้ม</p>
+                      <p class="text-[10px] text-slate-400">หรูหราทันสมัย</p>
+                    </button>
+                  </div>
+
+                  <!-- อัปโหลดหรือใส่ URL พื้นหลังเอง -->
+                  <div class="pt-2 border-t border-slate-200/80 space-y-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <label class="cursor-pointer px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-xl text-xs font-semibold flex items-center space-x-1.5 transition shadow-2xs">
+                        <i data-lucide="upload" class="w-3.5 h-3.5 text-indigo-600"></i>
+                        <span>อัปโหลดรูปพื้นหลัง</span>
+                        <input type="file" id="cert-bg-file" accept="image/*" class="hidden">
+                      </label>
+                      <div class="flex items-center space-x-1.5 flex-grow">
+                        <input type="text" id="cert-bg-url" placeholder="หรือวาง URL รูปภาพพื้นหลัง..."
+                          class="flex-grow px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white font-mono">
+                        <button type="button" id="btn-cert-apply-url" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-semibold">
+                          ใช้ URL
+                        </button>
+                      </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                      <div>
+                        <div class="flex justify-between text-[11px] font-medium text-slate-600 mb-1">
+                          <span>ระยะขอบบนข้อความ (Padding Top)</span>
+                          <span id="cert-padding-val" class="font-mono">120 px</span>
+                        </div>
+                        <input type="range" id="cert-padding-top" min="40" max="360" step="10" value="120" class="w-full accent-indigo-600">
+                      </div>
+                      <div>
+                        <div class="flex justify-between text-[11px] font-medium text-slate-600 mb-1">
+                          <span>แผ่นรองข้อความสีขาว (ช่วยให้อ่านง่าย)</span>
+                          <span id="cert-overlay-val" class="font-mono">0%</span>
+                        </div>
+                        <input type="range" id="cert-overlay-opacity" min="0" max="0.9" step="0.05" value="0" class="w-full accent-indigo-600">
+                      </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-4 pt-1 text-xs text-slate-700">
+                      <label class="inline-flex items-center space-x-1.5 cursor-pointer">
+                        <input type="checkbox" id="cert-show-qr" checked class="rounded text-indigo-600">
+                        <span>แสดง QR Code ตรวจสอบ</span>
+                      </label>
+                      <label class="inline-flex items-center space-x-1.5 cursor-pointer">
+                        <input type="checkbox" id="cert-show-code" checked class="rounded text-indigo-600">
+                        <span>แสดงเลขที่อ้างอิง</span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 2. ข้อความเกียรติบัตร & จัดเรียงข้อความ -->
+                <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
+                  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <h5 class="text-xs font-bold text-slate-900 flex items-center space-x-1.5">
+                        <i data-lucide="type" class="w-4 h-4 text-indigo-600"></i>
+                        <span>2. ข้อความเกียรติบัตร &amp; จัดเรียงข้อความ</span>
+                      </h5>
+                      <p class="text-[10px] text-slate-500 font-sarabun mt-0.5">
+                        ตัวแปรอัตโนมัติ: <code class="bg-white px-1 rounded border">{name}</code> ชื่อผู้รับ, <code class="bg-white px-1 rounded border">{event_title}</code> ชื่อหัวข้อ, <code class="bg-white px-1 rounded border">{event_type}</code>, <code class="bg-white px-1 rounded border">{date_th}</code>, <code class="bg-white px-1 rounded border">{location}</code>
+                      </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1">
+                      <button type="button" onclick="alignAllCertBlocks('left')" class="px-2 py-1 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg text-[10px] font-medium" title="จัดชิดซ้ายทั้งหมด">ชิดซ้ายทั้งหมด</button>
+                      <button type="button" onclick="alignAllCertBlocks('center')" class="px-2 py-1 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg text-[10px] font-medium" title="จัดกึ่งกลางทั้งหมด">กึ่งกลางทั้งหมด</button>
+                      <button type="button" onclick="alignAllCertBlocks('right')" class="px-2 py-1 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg text-[10px] font-medium" title="จัดชิดขวาทั้งหมด">ชิดขวาทั้งหมด</button>
+                    </div>
+                  </div>
+
+                  <div id="cert-blocks-list" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
+
+                  <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <button type="button" id="btn-add-cert-block" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold flex items-center space-x-1.5 shadow-2xs transition">
+                      <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                      <span>+ เพิ่มข้อความเกียรติบัตร</span>
+                    </button>
+                    <button type="button" id="btn-reset-cert-blocks" class="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-xl text-[11px] font-medium transition">
+                      รีเซ็ตข้อความมาตรฐาน
+                    </button>
+                  </div>
+                </div>
+
+                <!-- 3. เลือกผู้ลงนามเกียรติบัตร -->
+                <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <div>
+                      <h5 class="text-xs font-bold text-slate-900 flex items-center space-x-1.5">
+                        <i data-lucide="pen-tool" class="w-4 h-4 text-amber-600"></i>
+                        <span>3. เลือกลายเซ็นผู้ลงนาม / ตำแหน่ง</span>
+                      </h5>
+                      <p class="text-[10px] text-slate-500 font-sarabun">เลือกผู้ลงนามที่ต้องการให้ปรากฏท้ายเกียรติบัตร (เพิ่ม/แก้ไขลายเซ็นได้โดย Admin)</p>
+                    </div>
+                    <button type="button" id="btn-shortcut-signatory" class="hidden px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-800 rounded-lg text-[11px] font-semibold transition">
+                      จัดการผู้ลงนาม
+                    </button>
+                  </div>
+                  <div id="cert-signatory-selector" class="space-y-2 max-h-48 overflow-y-auto">
+                    <p class="text-xs text-slate-400 text-center py-3">กำลังโหลดรายชื่อผู้ลงนาม...</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ฝั่งขวา: แสดงตัวอย่างเกียรติบัตรสด (Live Preview) -->
+              <div class="lg:col-span-5 lg:sticky lg:top-2 space-y-3">
+                <div class="p-3.5 bg-slate-900 rounded-2xl text-white space-y-3 shadow-md">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold flex items-center space-x-1.5">
+                      <i data-lucide="eye" class="w-4 h-4 text-amber-400"></i>
+                      <span>ตัวอย่างเกียรติบัตร (Live Preview)</span>
+                    </span>
+                    <div class="flex items-center space-x-1.5">
+                      <button type="button" onclick="renderCertPreview()" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 rounded-lg text-[10px] font-medium flex items-center space-x-1">
+                        <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                        <span>รีเฟรช</span>
+                      </button>
+                      <button type="button" onclick="downloadCertPreviewPng()" class="px-2 py-1 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-lg text-[10px] font-bold flex items-center space-x-1">
+                        <i data-lucide="download" class="w-3 h-3"></i>
+                        <span>PNG</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="bg-slate-800/80 p-1.5 rounded-xl border border-slate-700">
+                    <canvas id="cert-preview-canvas" width="1754" height="1240" class="w-full h-auto rounded-lg bg-white"></canvas>
+                  </div>
+
+                  <div class="flex items-center space-x-2 text-[11px]">
+                    <span class="text-slate-400 flex-shrink-0">ชื่อตัวอย่าง:</span>
+                    <input type="text" id="cert-preview-sample-name" value="นายสมชาย ใจดี"
+                      class="flex-grow px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-white text-xs focus:outline-none focus:ring-1 focus:ring-amber-400">
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </form>
@@ -730,6 +946,147 @@
     </div>
   </div>
 
+  <!-- Modal จัดการลายเซ็นผู้ลงนามเกียรติบัตร (Signatory Management - Admin Only) -->
+  <div id="signatory-mgmt-modal"
+    class="fixed inset-0 z-50 hidden overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-8 h-8 rounded-lg bg-amber-500 flex items-center justify-center text-white">
+            <i data-lucide="pen-tool" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold">จัดการลายเซ็นผู้ลงนาม / ตำแหน่ง (Admin Only)</h3>
+            <p class="text-[11px] text-slate-300">เพิ่มลายเซ็นและตำแหน่งผู้ลงนาม เพื่อให้ผู้สร้างกิจกรรมนำไปเลือกใช้ในเกียรติบัตรออนไลน์</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeSignatoryMgmtModal()" class="text-slate-400 hover:text-white p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-amber-50/70 border border-amber-100 rounded-2xl">
+          <div class="text-xs text-amber-950 font-sarabun">
+            <p class="font-bold text-amber-900">สิทธิ์การจัดการลายเซ็นผู้ลงนาม:</p>
+            <p class="text-[11px] text-amber-800 mt-0.5">เฉพาะ <strong>Admin</strong> เท่านั้นที่สามารถเพิ่ม แก้ไข หรือลบลายเซ็นและตำแหน่งได้ โดยผู้สร้างกิจกรรม (Staff) จะสามารถเลือกผู้ลงนามจากรายการนี้ไปใช้งานในกิจกรรมของตนเอง</p>
+          </div>
+          <button type="button" id="btn-open-create-signatory"
+            class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-semibold flex items-center space-x-1.5 shadow-xs flex-shrink-0 transition">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>+ เพิ่มผู้ลงนาม</span>
+          </button>
+        </div>
+
+        <div id="signatory-mgmt-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      </div>
+
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 text-right">
+        <button type="button" onclick="closeSignatoryMgmtModal()"
+          class="px-4 py-2 bg-white border border-slate-300 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-100 transition">
+          ปิดหน้าต่าง
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal ฟอร์มเพิ่ม/แก้ไขผู้ลงนาม (Signatory Form Modal - Admin Only) -->
+  <div id="signatory-form-modal"
+    class="fixed inset-0 z-55 hidden overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <h3 id="sig-form-title" class="text-sm font-bold">เพิ่มลายเซ็นผู้ลงนามใหม่</h3>
+        <button type="button" onclick="closeSignatoryFormModal()" class="text-slate-400 hover:text-white p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="signatory-editor-form" class="p-6 space-y-4 text-xs max-h-[80vh] overflow-y-auto">
+        <input type="hidden" id="sig-id" value="">
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">ชื่อ-นามสกุล ผู้ลงนาม <span class="text-red-500">*</span></label>
+          <input type="text" id="sig-name" required placeholder="เช่น นายสมศักดิ์ รักเรียน (ไม่ต้องใส่วงเล็บ)"
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-amber-500">
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">ตำแหน่ง <span class="text-red-500">*</span></label>
+          <textarea id="sig-position" rows="2" required placeholder="เช่น ผู้อำนวยการสำนักงานเขตพื้นที่การศึกษาประถมศึกษาปทุมธานี เขต 1"
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-amber-500 font-sarabun"></textarea>
+          <p class="text-[10px] text-slate-400 mt-0.5">สามารถกด Enter ขึ้นบรรทัดใหม่ได้</p>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="block font-semibold text-slate-700">ลายเซ็นผู้ลงนาม (วาดหรืออัปโหลดภาพ)</label>
+            <div class="flex items-center space-x-1">
+              <button type="button" id="btn-sig-mode-draw" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 font-semibold text-[11px]">วาดลายเซ็น</button>
+              <button type="button" id="btn-sig-mode-upload" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 font-semibold text-[11px]">อัปโหลดภาพ</button>
+            </div>
+          </div>
+
+          <!-- โหมดวาดลายเซ็น -->
+          <div id="sig-draw-box" class="space-y-2">
+            <div class="border-2 border-dashed border-slate-300 rounded-xl bg-white overflow-hidden relative">
+              <canvas id="sig-draw-pad" width="440" height="150" class="w-full h-[150px] cursor-crosshair touch-none block"></canvas>
+              <span class="absolute bottom-1.5 right-2 text-[10px] text-slate-300 pointer-events-none">วาดลายเซ็นในกรอบนี้</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <div class="flex items-center space-x-2 text-[11px]">
+                <span>สีปากกา:</span>
+                <button type="button" onclick="setSigPenColor('#1e3a8a')" class="w-5 h-5 rounded-full bg-blue-900 border border-slate-300" title="น้ำเงินเข้ม"></button>
+                <button type="button" onclick="setSigPenColor('#0f172a')" class="w-5 h-5 rounded-full bg-slate-900 border border-slate-300" title="ดำ"></button>
+              </div>
+              <button type="button" id="btn-sig-clear-pad" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-medium">
+                ล้างกระดานวาด
+              </button>
+            </div>
+          </div>
+
+          <!-- โหมดอัปโหลดภาพลายเซ็น -->
+          <div id="sig-upload-box" class="hidden space-y-2 p-3 bg-slate-50 rounded-xl border border-slate-200">
+            <input type="file" id="sig-file-input" accept="image/*" class="text-xs w-full">
+            <label class="inline-flex items-center space-x-1.5 text-[11px] text-slate-600 cursor-pointer">
+              <input type="checkbox" id="sig-remove-white" checked class="rounded text-amber-600">
+              <span>ตัดพื้นหลังสีขาวให้โปร่งใสอัตโนมัติ (แนะนำสำหรับรูปลายเซ็นบนกระดาษขาว)</span>
+            </label>
+          </div>
+
+          <!-- พรีวิวลายเซ็นที่จะบันทึก -->
+          <div id="sig-current-preview-box" class="hidden p-2.5 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+              <span class="text-[10px] text-slate-500">ภาพลายเซ็นที่บันทึก:</span>
+              <img id="sig-current-preview-img" src="" class="h-10 max-w-[160px] object-contain bg-white border border-slate-200 rounded px-1">
+            </div>
+            <button type="button" id="btn-sig-remove-img" class="text-[11px] text-red-500 hover:underline">ลบลายเซ็น</button>
+          </div>
+          <input type="hidden" id="sig-image-data" value="">
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">สถานะการใช้งาน</label>
+          <select id="sig-status" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs bg-white">
+            <option value="1">เปิดใช้งาน (แสดงให้ผู้สร้างกิจกรรมเลือกได้)</option>
+            <option value="0">ปิดใช้งานชั่วคราว</option>
+          </select>
+        </div>
+
+        <div class="flex items-center justify-end space-x-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeSignatoryFormModal()"
+            class="px-4 py-2 bg-white border border-slate-300 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-100 transition">
+            ยกเลิก
+          </button>
+          <button type="submit" id="btn-save-sig-submit"
+            class="px-5 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold shadow-xs transition flex items-center space-x-1.5">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span>บันทึกลายเซ็นผู้ลงนาม</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
     lucide.createIcons();
     const SCRIPT_URL = '<?= scriptUrl ?>';
@@ -892,17 +1249,23 @@
       const badge = document.getElementById('user-role-badge');
       const dot = document.getElementById('user-status-dot');
       const btnMgmt = document.getElementById('btn-open-user-mgmt');
+      const btnSigMgmt = document.getElementById('btn-open-signatory-mgmt');
+      const btnShortcutSig = document.getElementById('btn-shortcut-signatory');
 
       if (currentUser.role === 'admin') {
         badge.textContent = 'Admin (ผู้ดูแลระบบ)';
         badge.className = 'text-[10px] bg-indigo-900/60 text-indigo-300 px-2 py-0.5 rounded-md border border-indigo-700/60 font-semibold';
         dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
         btnMgmt.classList.remove('hidden');
+        if (btnSigMgmt) btnSigMgmt.classList.remove('hidden');
+        if (btnShortcutSig) btnShortcutSig.classList.remove('hidden');
       } else {
         badge.textContent = 'Staff (ผู้สร้างกิจกรรม)';
         badge.className = 'text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded-md border border-slate-700 font-semibold';
         dot.className = 'w-2 h-2 rounded-full bg-blue-400';
         btnMgmt.classList.add('hidden');
+        if (btnSigMgmt) btnSigMgmt.classList.add('hidden');
+        if (btnShortcutSig) btnShortcutSig.classList.add('hidden');
       }
       lucide.createIcons();
     }
@@ -1021,6 +1384,9 @@
         const statusBadge = ev.is_active
           ? '<span class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-50 text-emerald-600 font-medium">เปิดรับ</span>'
           : '<span class="px-2 py-0.5 rounded-full text-[10px] bg-slate-100 text-slate-500 font-medium">ปิดรับ</span>';
+        const certBadge = ev.cert_enabled
+          ? '<span class="px-2 py-0.5 rounded-full text-[10px] bg-amber-50 text-amber-700 border border-amber-200 font-semibold">🏆 เกียรติบัตร: เปิด</span>'
+          : '';
 
         const bannerThumb = ev.banner_image
           ? `<div class="w-16 h-12 rounded-lg overflow-hidden flex-shrink-0 bg-slate-900 border border-slate-200 shadow-2xs">
@@ -1036,6 +1402,7 @@
                 <div class="flex flex-wrap items-center gap-2">
                   ${typeBadge}
                   ${statusBadge}
+                  ${certBadge}
                   <span class="px-2.5 py-0.5 rounded-md text-[10px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
                     <i data-lucide="user" class="w-3 h-3 inline mr-1 text-slate-400"></i>สร้างโดย: ${creator}${isOwner ? ' (คุณ)' : ''}
                   </span>
@@ -1388,6 +1755,8 @@
 
       currentFields = ev.fields_config || [];
       renderBuilderFields();
+      loadCertConfigIntoEditor(ev);
+      switchAdminModalTab('info');
       document.getElementById('event-modal').classList.remove('hidden');
     };
 
@@ -1410,6 +1779,8 @@
       updateBannerThemeInfo();
       currentFields = JSON.parse(JSON.stringify(defaultTrainingPreset));
       renderBuilderFields();
+      loadCertConfigIntoEditor(null);
+      switchAdminModalTab('info');
       document.getElementById('event-modal').classList.remove('hidden');
     });
 
@@ -1768,6 +2139,8 @@
         slug: document.getElementById('ev-slug').value.trim(),
         is_active: document.getElementById('ev-status').value === '1',
         banner_image: document.getElementById('ev-banner-image').value,
+        cert_enabled: document.getElementById('ev-cert-enabled').checked,
+        cert_config: collectCertConfigFromEditor(),
         fields_config: currentFields
       };
 
@@ -2221,13 +2594,907 @@
     let titleDebounceTimer = null;
     document.getElementById('ev-title').addEventListener('input', () => {
       clearTimeout(titleDebounceTimer);
-      titleDebounceTimer = setTimeout(updateBannerThemeInfo, 250);
+      titleDebounceTimer = setTimeout(() => {
+        updateBannerThemeInfo();
+        if (!document.getElementById('tab-content-cert').classList.contains('hidden')) {
+          renderCertPreview();
+        }
+      }, 250);
     });
     document.getElementById('ev-type').addEventListener('change', updateBannerThemeInfo);
     document.getElementById('ev-desc').addEventListener('input', () => {
       clearTimeout(titleDebounceTimer);
       titleDebounceTimer = setTimeout(updateBannerThemeInfo, 300);
     });
+
+    // ============================================================
+    // การจัดการแท็บ 3 ส่วนในโมดอลกิจกรรม
+    // ============================================================
+    function switchAdminModalTab(target) {
+      const tabs = ['info', 'form', 'cert'];
+      tabs.forEach(t => {
+        const btn = document.getElementById('tab-btn-' + t);
+        const content = document.getElementById('tab-content-' + t);
+        if (t === target) {
+          btn.className = 'pb-3 text-indigo-600 border-b-2 border-indigo-600 flex items-center space-x-1.5 whitespace-nowrap';
+          content.classList.remove('hidden');
+        } else {
+          btn.className = 'pb-3 text-slate-400 hover:text-slate-700 flex items-center space-x-1.5 whitespace-nowrap';
+          content.classList.add('hidden');
+        }
+      });
+      if (target === 'cert') {
+        loadSignatoriesForSelector();
+        renderCertPreview();
+      }
+      lucide.createIcons();
+    }
+
+    document.getElementById('tab-btn-info').addEventListener('click', () => switchAdminModalTab('info'));
+    document.getElementById('tab-btn-form').addEventListener('click', () => switchAdminModalTab('form'));
+    document.getElementById('tab-btn-cert').addEventListener('click', () => switchAdminModalTab('cert'));
+
+    // ============================================================
+    // ระบบจัดการลายเซ็นผู้ลงนาม / ตำแหน่ง (Admin Only)
+    // ============================================================
+    let allSignatories = [];
+    let sigPenColor = '#1e3a8a';
+    let sigPadDrawing = false;
+    let sigPadDirty = false;
+
+    window.setSigPenColor = function (color) {
+      sigPenColor = color;
+    };
+
+    window.openSignatoryMgmtModal = function () {
+      if (!currentUser || currentUser.role !== 'admin') {
+        alert('เฉพาะ Admin เท่านั้นที่สามารถจัดการลายเซ็นผู้ลงนามได้');
+        return;
+      }
+      document.getElementById('signatory-mgmt-modal').classList.remove('hidden');
+      loadSignatoriesMgmt();
+      lucide.createIcons();
+    };
+
+    window.closeSignatoryMgmtModal = function () {
+      document.getElementById('signatory-mgmt-modal').classList.add('hidden');
+    };
+
+    document.getElementById('btn-open-signatory-mgmt').addEventListener('click', openSignatoryMgmtModal);
+    document.getElementById('btn-shortcut-signatory').addEventListener('click', () => {
+      openSignatoryMgmtModal();
+    });
+
+    function loadSignatoriesMgmt() {
+      const box = document.getElementById('signatory-mgmt-list');
+      box.innerHTML = '<div class="col-span-full text-center py-6 text-xs text-slate-400">กำลังโหลดข้อมูลผู้ลงนาม...</div>';
+      google.script.run
+        .withSuccessHandler(res => {
+          if (res && res.success) {
+            allSignatories = res.signatories || [];
+            renderSignatoryMgmtList();
+            renderCertSignatorySelector();
+          } else {
+            box.innerHTML = `<div class="col-span-full text-center py-6 text-xs text-red-500">${(res && res.message) || 'โหลดข้อมูลไม่สำเร็จ'}</div>`;
+          }
+        })
+        .apiGetSignatories(currentUser);
+    }
+
+    function renderSignatoryMgmtList() {
+      const box = document.getElementById('signatory-mgmt-list');
+      if (allSignatories.length === 0) {
+        box.innerHTML = '<div class="col-span-full text-center py-8 bg-slate-50 rounded-2xl border border-dashed border-slate-300 text-xs text-slate-400">ยังไม่มีลายเซ็นผู้ลงนาม คลิกปุ่ม "+ เพิ่มผู้ลงนาม" ด้านบน</div>';
+        return;
+      }
+      box.innerHTML = allSignatories.map(s => `
+        <div class="p-4 rounded-2xl border border-slate-200 bg-white shadow-2xs flex flex-col justify-between gap-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h4 class="text-xs font-bold text-slate-900">${s.name}</h4>
+              <p class="text-[11px] text-slate-500 font-sarabun whitespace-pre-line mt-0.5">${s.position}</p>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold flex-shrink-0 ${s.is_active !== false ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500'}">
+              ${s.is_active !== false ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}
+            </span>
+          </div>
+          <div class="h-16 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center p-1.5">
+            ${s.signature_image
+              ? `<img src="${s.signature_image}" alt="signature" class="max-h-full max-w-full object-contain">`
+              : '<span class="text-[10px] text-slate-400">ไม่มีภาพลายเซ็น</span>'}
+          </div>
+          <div class="flex items-center justify-end space-x-1.5 pt-1 border-t border-slate-100">
+            <button type="button" onclick="editSignatoryModal(${s.id})" class="px-2.5 py-1 text-[11px] font-semibold text-indigo-600 hover:bg-indigo-50 rounded-lg transition">แก้ไข</button>
+            <button type="button" onclick="deleteSignatory(${s.id}, '${String(s.name).replace(/'/g, "\\'")}')" class="px-2.5 py-1 text-[11px] font-semibold text-red-500 hover:bg-red-50 rounded-lg transition">ลบ</button>
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function setSigPreviewImage(dataUrl) {
+      document.getElementById('sig-image-data').value = dataUrl || '';
+      const box = document.getElementById('sig-current-preview-box');
+      const img = document.getElementById('sig-current-preview-img');
+      if (dataUrl) {
+        img.src = dataUrl;
+        box.classList.remove('hidden');
+      } else {
+        img.src = '';
+        box.classList.add('hidden');
+      }
+    }
+
+    function clearSigPad() {
+      const pad = document.getElementById('sig-draw-pad');
+      const ctx = pad.getContext('2d');
+      ctx.clearRect(0, 0, pad.width, pad.height);
+      sigPadDirty = false;
+    }
+
+    function exportTrimmedSigPad() {
+      const pad = document.getElementById('sig-draw-pad');
+      const ctx = pad.getContext('2d');
+      const { width, height } = pad;
+      const pixels = ctx.getImageData(0, 0, width, height).data;
+      let minX = width, minY = height, maxX = -1, maxY = -1;
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          if (pixels[(y * width + x) * 4 + 3] > 10) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (maxX < minX || maxY < minY) return '';
+      const padPx = 8;
+      minX = Math.max(0, minX - padPx);
+      minY = Math.max(0, minY - padPx);
+      maxX = Math.min(width - 1, maxX + padPx);
+      maxY = Math.min(height - 1, maxY + padPx);
+      const cw = maxX - minX + 1;
+      const ch = maxY - minY + 1;
+      const temp = document.createElement('canvas');
+      temp.width = cw;
+      temp.height = ch;
+      temp.getContext('2d').drawImage(pad, minX, minY, cw, ch, 0, 0, cw, ch);
+      return temp.toDataURL('image/png');
+    }
+
+    // ตั้งค่า Signature Pad Events
+    (function initSigPad() {
+      const pad = document.getElementById('sig-draw-pad');
+      const ctx = pad.getContext('2d');
+      const getPos = (e) => {
+        const rect = pad.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: (clientX - rect.left) * (pad.width / rect.width),
+          y: (clientY - rect.top) * (pad.height / rect.height)
+        };
+      };
+      const startDraw = (e) => {
+        e.preventDefault();
+        sigPadDrawing = true;
+        sigPadDirty = true;
+        const p = getPos(e);
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+      };
+      const moveDraw = (e) => {
+        if (!sigPadDrawing) return;
+        e.preventDefault();
+        const p = getPos(e);
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = sigPenColor;
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+      };
+      const endDraw = () => {
+        if (!sigPadDrawing) return;
+        sigPadDrawing = false;
+        const trimmed = exportTrimmedSigPad();
+        if (trimmed) setSigPreviewImage(trimmed);
+      };
+      pad.addEventListener('mousedown', startDraw);
+      pad.addEventListener('mousemove', moveDraw);
+      window.addEventListener('mouseup', endDraw);
+      pad.addEventListener('touchstart', startDraw, { passive: false });
+      pad.addEventListener('touchmove', moveDraw, { passive: false });
+      pad.addEventListener('touchend', endDraw);
+    })();
+
+    document.getElementById('btn-sig-clear-pad').addEventListener('click', () => {
+      clearSigPad();
+      setSigPreviewImage('');
+    });
+    document.getElementById('btn-sig-remove-img').addEventListener('click', () => {
+      clearSigPad();
+      setSigPreviewImage('');
+    });
+    document.getElementById('btn-sig-mode-draw').addEventListener('click', () => {
+      document.getElementById('sig-draw-box').classList.remove('hidden');
+      document.getElementById('sig-upload-box').classList.add('hidden');
+      document.getElementById('btn-sig-mode-draw').className = 'px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 font-semibold text-[11px]';
+      document.getElementById('btn-sig-mode-upload').className = 'px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 font-semibold text-[11px]';
+    });
+    document.getElementById('btn-sig-mode-upload').addEventListener('click', () => {
+      document.getElementById('sig-upload-box').classList.remove('hidden');
+      document.getElementById('sig-draw-box').classList.add('hidden');
+      document.getElementById('btn-sig-mode-upload').className = 'px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 font-semibold text-[11px]';
+      document.getElementById('btn-sig-mode-draw').className = 'px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 font-semibold text-[11px]';
+    });
+
+    document.getElementById('sig-file-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 360, maxH = 140;
+          const ratio = Math.min(maxW / img.width, maxH / img.height, 1);
+          const cw = Math.max(1, Math.round(img.width * ratio));
+          const ch = Math.max(1, Math.round(img.height * ratio));
+          const c = document.createElement('canvas');
+          c.width = cw;
+          c.height = ch;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0, cw, ch);
+          if (document.getElementById('sig-remove-white').checked) {
+            const imgData = ctx.getImageData(0, 0, cw, ch);
+            const d = imgData.data;
+            for (let i = 0; i < d.length; i += 4) {
+              if (d[i] > 215 && d[i + 1] > 215 && d[i + 2] > 215) {
+                d[i + 3] = 0;
+              }
+            }
+            ctx.putImageData(imgData, 0, 0);
+          }
+          setSigPreviewImage(c.toDataURL('image/png'));
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('btn-open-create-signatory').addEventListener('click', () => {
+      document.getElementById('sig-form-title').textContent = 'เพิ่มลายเซ็นผู้ลงนามใหม่';
+      document.getElementById('sig-id').value = '';
+      document.getElementById('signatory-editor-form').reset();
+      clearSigPad();
+      setSigPreviewImage('');
+      document.getElementById('signatory-form-modal').classList.remove('hidden');
+      lucide.createIcons();
+    });
+
+    window.editSignatoryModal = function (id) {
+      const s = allSignatories.find(x => x.id == id);
+      if (!s) return;
+      document.getElementById('sig-form-title').textContent = 'แก้ไขข้อมูลผู้ลงนาม';
+      document.getElementById('sig-id').value = s.id;
+      document.getElementById('sig-name').value = s.name || '';
+      document.getElementById('sig-position').value = s.position || '';
+      document.getElementById('sig-status').value = s.is_active !== false ? '1' : '0';
+      clearSigPad();
+      setSigPreviewImage(s.signature_image || '');
+      document.getElementById('signatory-form-modal').classList.remove('hidden');
+      lucide.createIcons();
+    };
+
+    window.closeSignatoryFormModal = function () {
+      document.getElementById('signatory-form-modal').classList.add('hidden');
+    };
+
+    document.getElementById('signatory-editor-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const payload = {
+        id: document.getElementById('sig-id').value,
+        name: document.getElementById('sig-name').value.trim(),
+        position: document.getElementById('sig-position').value.trim(),
+        signature_image: document.getElementById('sig-image-data').value,
+        is_active: document.getElementById('sig-status').value === '1'
+      };
+      const btn = document.getElementById('btn-save-sig-submit');
+      btn.disabled = true;
+      btn.innerHTML = '<span>กำลังบันทึก...</span>';
+
+      google.script.run
+        .withSuccessHandler(res => {
+          btn.disabled = false;
+          btn.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i><span>บันทึกลายเซ็นผู้ลงนาม</span>';
+          lucide.createIcons();
+          if (res && res.success) {
+            alert(res.message);
+            closeSignatoryFormModal();
+            loadSignatoriesMgmt();
+          } else {
+            alert((res && res.message) || 'ไม่สามารถบันทึกข้อมูลผู้ลงนามได้');
+          }
+        })
+        .withFailureHandler(err => {
+          btn.disabled = false;
+          btn.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i><span>บันทึกลายเซ็นผู้ลงนาม</span>';
+          alert('เกิดข้อผิดพลาด: ' + err.message);
+        })
+        .apiSaveSignatory(payload, currentUser);
+    });
+
+    window.deleteSignatory = function (id, name) {
+      if (!confirm(`ต้องการลบลายเซ็นผู้ลงนาม "${name}" ใช่หรือไม่?`)) return;
+      google.script.run
+        .withSuccessHandler(res => {
+          alert(res.message);
+          if (res.success) loadSignatoriesMgmt();
+        })
+        .apiDeleteSignatory(id, currentUser);
+    };
+
+    // ============================================================
+    // ระบบออกแบบเกียรติบัตรออนไลน์ (Certificate Designer & Preview)
+    // ============================================================
+    function getDefaultCertConfig() {
+      return {
+        template: 'modern_gold',
+        background_image: '',
+        overlay_opacity: 0,
+        padding_top: 120,
+        show_qr: true,
+        show_code: true,
+        blocks: [
+          { id: 'b_org', label: 'ชื่อหน่วยงาน / หัวเรื่อง', text: 'สำนักงานเขตพื้นที่การศึกษาประถมศึกษาปทุมธานี เขต 1', fontSize: 28, fontWeight: '600', color: '#334155', align: 'center', marginBottom: 18 },
+          { id: 'b_title', label: 'หัวข้อเกียรติบัตร', text: 'เกียรติบัตร', fontSize: 76, fontWeight: '700', color: '#1e3a8a', align: 'center', marginBottom: 16 },
+          { id: 'b_intro', label: 'คำนำหน้าชื่อ', text: 'ขอมอบเกียรติบัตรฉบับนี้ให้ไว้เพื่อแสดงว่า', fontSize: 30, fontWeight: '500', color: '#475569', align: 'center', marginBottom: 26 },
+          { id: 'b_name', label: 'ชื่อผู้ได้รับเกียรติบัตร', text: '{name}', fontSize: 58, fontWeight: '700', color: '#0f172a', align: 'center', marginBottom: 26 },
+          { id: 'b_body', label: 'ข้อความรายละเอียด / หัวข้อกิจกรรม', text: 'ได้เข้าร่วม{event_type} เรื่อง {event_title}', fontSize: 32, fontWeight: '500', color: '#1e293b', align: 'center', marginBottom: 20 },
+          { id: 'b_date', label: 'วันที่ให้ไว้', text: 'ให้ไว้ ณ วันที่ {date_th}', fontSize: 26, fontWeight: '400', color: '#475569', align: 'center', marginBottom: 16 }
+        ],
+        signatory_ids: []
+      };
+    }
+
+    let currentCertConfig = getDefaultCertConfig();
+    let availableSignatories = [];
+
+    function updateCertTabBadge() {
+      const enabled = document.getElementById('ev-cert-enabled').checked;
+      const badge = document.getElementById('tab-cert-badge');
+      const workspace = document.getElementById('cert-designer-workspace');
+      if (enabled) {
+        badge.textContent = 'เปิด';
+        badge.className = 'px-1.5 py-0.2 rounded text-[10px] bg-emerald-100 text-emerald-700 font-bold';
+        workspace.classList.remove('opacity-60');
+      } else {
+        badge.textContent = 'ปิด';
+        badge.className = 'px-1.5 py-0.2 rounded text-[10px] bg-slate-200 text-slate-600';
+        workspace.classList.add('opacity-60');
+      }
+    }
+
+    document.getElementById('ev-cert-enabled').addEventListener('change', updateCertTabBadge);
+
+    function loadCertConfigIntoEditor(ev) {
+      const enabled = !!(ev && ev.cert_enabled);
+      document.getElementById('ev-cert-enabled').checked = enabled;
+      const defaults = getDefaultCertConfig();
+      const rawCfg = (ev && ev.cert_config) ? ev.cert_config : {};
+      currentCertConfig = {
+        ...defaults,
+        ...rawCfg,
+        blocks: (Array.isArray(rawCfg.blocks) && rawCfg.blocks.length > 0)
+          ? JSON.parse(JSON.stringify(rawCfg.blocks))
+          : JSON.parse(JSON.stringify(defaults.blocks)),
+        signatory_ids: Array.isArray(rawCfg.signatory_ids) ? [...rawCfg.signatory_ids] : []
+      };
+
+      document.getElementById('cert-padding-top').value = currentCertConfig.padding_top || 120;
+      document.getElementById('cert-padding-val').textContent = (currentCertConfig.padding_top || 120) + ' px';
+      document.getElementById('cert-overlay-opacity').value = currentCertConfig.overlay_opacity || 0;
+      document.getElementById('cert-overlay-val').textContent = Math.round((currentCertConfig.overlay_opacity || 0) * 100) + '%';
+      document.getElementById('cert-show-qr').checked = currentCertConfig.show_qr !== false;
+      document.getElementById('cert-show-code').checked = currentCertConfig.show_code !== false;
+      document.getElementById('cert-bg-url').value = (currentCertConfig.background_image && !currentCertConfig.background_image.startsWith('data:')) ? currentCertConfig.background_image : '';
+      document.getElementById('btn-cert-clear-bg').classList.toggle('hidden', !currentCertConfig.background_image);
+
+      updateCertTemplateButtons();
+      updateCertTabBadge();
+      renderCertBlocksList();
+      loadSignatoriesForSelector();
+    }
+
+    function collectCertConfigFromEditor() {
+      currentCertConfig.padding_top = parseInt(document.getElementById('cert-padding-top').value, 10) || 120;
+      currentCertConfig.overlay_opacity = parseFloat(document.getElementById('cert-overlay-opacity').value) || 0;
+      currentCertConfig.show_qr = document.getElementById('cert-show-qr').checked;
+      currentCertConfig.show_code = document.getElementById('cert-show-code').checked;
+      return currentCertConfig;
+    }
+
+    function updateCertTemplateButtons() {
+      document.querySelectorAll('.cert-tpl-btn').forEach(btn => {
+        const tpl = btn.getAttribute('data-cert-tpl');
+        if (!currentCertConfig.background_image && tpl === currentCertConfig.template) {
+          btn.classList.add('border-2', 'border-indigo-600', 'ring-2', 'ring-indigo-100');
+          btn.classList.remove('border-slate-200');
+        } else {
+          btn.classList.remove('border-2', 'border-indigo-600', 'ring-2', 'ring-indigo-100');
+          btn.classList.add('border-slate-200');
+        }
+      });
+    }
+
+    document.querySelectorAll('.cert-tpl-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tpl = btn.getAttribute('data-cert-tpl');
+        currentCertConfig.template = tpl;
+        currentCertConfig.background_image = '';
+        document.getElementById('cert-bg-url').value = '';
+        document.getElementById('btn-cert-clear-bg').classList.add('hidden');
+        // ปรับชุดสีตัวอักษรให้อ่านชัดอัตโนมัติตามโทนสว่าง/เข้ม
+        const isDark = tpl === 'executive_dark';
+        currentCertConfig.blocks.forEach((b, i) => {
+          if (isDark) {
+            b.color = i === 1 ? '#fbbf24' : (i === 3 ? '#ffffff' : '#e2e8f0');
+          } else {
+            b.color = i === 1 ? (tpl === 'minimal_emerald' ? '#065f46' : '#1e3a8a') : (i === 3 ? '#0f172a' : '#334155');
+          }
+        });
+        updateCertTemplateButtons();
+        renderCertBlocksList();
+        renderCertPreview();
+      });
+    });
+
+    document.getElementById('cert-bg-file').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 1400, maxH = 990;
+          const ratio = Math.min(maxW / img.width, maxH / img.height, 1);
+          const cw = Math.round(img.width * ratio);
+          const ch = Math.round(img.height * ratio);
+          const c = document.createElement('canvas');
+          c.width = cw;
+          c.height = ch;
+          c.getContext('2d').drawImage(img, 0, 0, cw, ch);
+          currentCertConfig.background_image = c.toDataURL('image/jpeg', 0.78);
+          document.getElementById('btn-cert-clear-bg').classList.remove('hidden');
+          updateCertTemplateButtons();
+          renderCertPreview();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('btn-cert-apply-url').addEventListener('click', () => {
+      const url = document.getElementById('cert-bg-url').value.trim();
+      if (!url) return alert('กรุณาวางลิงก์ URL ของภาพพื้นหลัง');
+      currentCertConfig.background_image = url;
+      document.getElementById('btn-cert-clear-bg').classList.remove('hidden');
+      updateCertTemplateButtons();
+      renderCertPreview();
+    });
+
+    document.getElementById('btn-cert-clear-bg').addEventListener('click', () => {
+      currentCertConfig.background_image = '';
+      document.getElementById('cert-bg-url').value = '';
+      document.getElementById('cert-bg-file').value = '';
+      document.getElementById('btn-cert-clear-bg').classList.add('hidden');
+      updateCertTemplateButtons();
+      renderCertPreview();
+    });
+
+    document.getElementById('cert-padding-top').addEventListener('input', (e) => {
+      currentCertConfig.padding_top = parseInt(e.target.value, 10);
+      document.getElementById('cert-padding-val').textContent = currentCertConfig.padding_top + ' px';
+      renderCertPreview();
+    });
+    document.getElementById('cert-overlay-opacity').addEventListener('input', (e) => {
+      currentCertConfig.overlay_opacity = parseFloat(e.target.value);
+      document.getElementById('cert-overlay-val').textContent = Math.round(currentCertConfig.overlay_opacity * 100) + '%';
+      renderCertPreview();
+    });
+    document.getElementById('cert-show-qr').addEventListener('change', () => {
+      currentCertConfig.show_qr = document.getElementById('cert-show-qr').checked;
+      renderCertPreview();
+    });
+    document.getElementById('cert-show-code').addEventListener('change', () => {
+      currentCertConfig.show_code = document.getElementById('cert-show-code').checked;
+      renderCertPreview();
+    });
+    document.getElementById('cert-preview-sample-name').addEventListener('input', () => renderCertPreview());
+
+    function renderCertBlocksList() {
+      const list = document.getElementById('cert-blocks-list');
+      list.innerHTML = currentCertConfig.blocks.map((b, i) => `
+        <div class="p-3 bg-white rounded-xl border border-slate-200 space-y-2 shadow-2xs">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center space-x-1.5">
+              <span class="w-5 h-5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold flex items-center justify-center">${i + 1}</span>
+              <span class="text-[11px] font-bold text-slate-700">${b.label || 'ข้อความเพิ่มเติม'}</span>
+            </div>
+            <div class="flex items-center space-x-1">
+              <button type="button" onclick="moveCertBlock(${i}, -1)" ${i === 0 ? 'disabled class="opacity-25 p-1 text-slate-300"' : 'class="p-1 text-slate-500 hover:text-indigo-600 rounded"'} title="เลื่อนขึ้น"><i data-lucide="chevron-up" class="w-3.5 h-3.5"></i></button>
+              <button type="button" onclick="moveCertBlock(${i}, 1)" ${i === currentCertConfig.blocks.length - 1 ? 'disabled class="opacity-25 p-1 text-slate-300"' : 'class="p-1 text-slate-500 hover:text-indigo-600 rounded"'} title="เลื่อนลง"><i data-lucide="chevron-down" class="w-3.5 h-3.5"></i></button>
+              <button type="button" onclick="deleteCertBlock(${i})" class="p-1 text-slate-400 hover:text-red-500 rounded" title="ลบข้อความนี้"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            </div>
+          </div>
+
+          <textarea rows="1" oninput="updateCertBlockField(${i}, 'text', this.value)"
+            class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-sarabun focus:ring-1 focus:ring-indigo-500">${b.text || ''}</textarea>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <!-- ปุ่มจัดแนวข้อความ ซ้าย / กลาง / ขวา -->
+            <div class="inline-flex rounded-lg border border-slate-200 overflow-hidden bg-slate-50">
+              <button type="button" onclick="updateCertBlockField(${i}, 'align', 'left', true)" class="px-2 py-1 ${b.align === 'left' ? 'bg-indigo-600 text-white font-bold' : 'text-slate-600 hover:bg-slate-100'}" title="จัดชิดซ้าย">ซ้าย</button>
+              <button type="button" onclick="updateCertBlockField(${i}, 'align', 'center', true)" class="px-2 py-1 border-l border-r border-slate-200 ${(!b.align || b.align === 'center') ? 'bg-indigo-600 text-white font-bold' : 'text-slate-600 hover:bg-slate-100'}" title="จัดกึ่งกลาง">กลาง</button>
+              <button type="button" onclick="updateCertBlockField(${i}, 'align', 'right', true)" class="px-2 py-1 ${b.align === 'right' ? 'bg-indigo-600 text-white font-bold' : 'text-slate-600 hover:bg-slate-100'}" title="จัดชิดขวา">ขวา</button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="flex items-center space-x-1 text-slate-600">
+                <span>ขนาด:</span>
+                <input type="number" min="14" max="120" value="${b.fontSize || 30}" oninput="updateCertBlockField(${i}, 'fontSize', parseInt(this.value,10)||30)"
+                  class="w-14 px-1.5 py-0.5 rounded border border-slate-300 text-xs text-center">
+              </label>
+              <select onchange="updateCertBlockField(${i}, 'fontWeight', this.value)" class="px-1.5 py-0.5 rounded border border-slate-300 text-[11px] bg-white">
+                <option value="400" ${b.fontWeight === '400' ? 'selected' : ''}>ปกติ</option>
+                <option value="500" ${b.fontWeight === '500' ? 'selected' : ''}>ปานกลาง</option>
+                <option value="600" ${b.fontWeight === '600' ? 'selected' : ''}>กึ่งหนา</option>
+                <option value="700" ${b.fontWeight === '700' ? 'selected' : ''}>หนา</option>
+              </select>
+              <input type="color" value="${b.color || '#1e293b'}" oninput="updateCertBlockField(${i}, 'color', this.value)" class="w-6 h-6 p-0 border border-slate-300 rounded cursor-pointer" title="สีตัวอักษร">
+              <label class="flex items-center space-x-1 text-slate-600" title="ระยะห่างด้านล่าง (px)">
+                <span>เว้น:</span>
+                <input type="number" min="0" max="120" value="${b.marginBottom !== undefined ? b.marginBottom : 18}" oninput="updateCertBlockField(${i}, 'marginBottom', parseInt(this.value,10)||0)"
+                  class="w-12 px-1 py-0.5 rounded border border-slate-300 text-xs text-center">
+              </label>
+            </div>
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    window.updateCertBlockField = function (idx, key, val, rerenderList) {
+      if (!currentCertConfig.blocks[idx]) return;
+      currentCertConfig.blocks[idx][key] = val;
+      if (rerenderList) renderCertBlocksList();
+      renderCertPreview();
+    };
+
+    window.moveCertBlock = function (idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= currentCertConfig.blocks.length) return;
+      const item = currentCertConfig.blocks.splice(idx, 1)[0];
+      currentCertConfig.blocks.splice(target, 0, item);
+      renderCertBlocksList();
+      renderCertPreview();
+    };
+
+    window.deleteCertBlock = function (idx) {
+      if (currentCertConfig.blocks.length <= 1) return alert('ต้องมีข้อความอย่างน้อย 1 รายการ');
+      currentCertConfig.blocks.splice(idx, 1);
+      renderCertBlocksList();
+      renderCertPreview();
+    };
+
+    window.alignAllCertBlocks = function (align) {
+      currentCertConfig.blocks.forEach(b => { b.align = align; });
+      renderCertBlocksList();
+      renderCertPreview();
+    };
+
+    document.getElementById('btn-add-cert-block').addEventListener('click', () => {
+      currentCertConfig.blocks.push({
+        id: 'b_custom_' + Date.now(),
+        label: 'ข้อความเพิ่มเติม',
+        text: 'ข้อความเพิ่มเติม (สามารถใช้ {event_title}, {date_th}, {location})',
+        fontSize: 26,
+        fontWeight: '400',
+        color: currentCertConfig.template === 'executive_dark' ? '#e2e8f0' : '#334155',
+        align: 'center',
+        marginBottom: 16
+      });
+      renderCertBlocksList();
+      renderCertPreview();
+      const box = document.getElementById('cert-blocks-list');
+      box.scrollTop = box.scrollHeight;
+    });
+
+    document.getElementById('btn-reset-cert-blocks').addEventListener('click', () => {
+      if (!confirm('ต้องการรีเซ็ตข้อความเกียรติบัตรกลับเป็นค่ามาตรฐานหรือไม่?')) return;
+      currentCertConfig.blocks = JSON.parse(JSON.stringify(getDefaultCertConfig().blocks));
+      renderCertBlocksList();
+      renderCertPreview();
+    });
+
+    function loadSignatoriesForSelector() {
+      if (!currentUser) return;
+      google.script.run
+        .withSuccessHandler(res => {
+          if (res && res.success) {
+            availableSignatories = (res.signatories || []).filter(s => s.is_active !== false);
+            renderCertSignatorySelector();
+            renderCertPreview();
+          }
+        })
+        .apiGetSignatories(currentUser);
+    }
+
+    function renderCertSignatorySelector() {
+      const box = document.getElementById('cert-signatory-selector');
+      if (!box) return;
+      if (availableSignatories.length === 0) {
+        box.innerHTML = '<p class="text-xs text-slate-400 text-center py-3 bg-white rounded-xl border border-dashed border-slate-200">ยังไม่มีลายเซ็นผู้ลงนามในระบบ (ผู้ดูแลระบบ Admin สามารถเพิ่มได้ที่เมนู "ลายเซ็นผู้ลงนาม")</p>';
+        return;
+      }
+      const selectedSet = new Set((currentCertConfig.signatory_ids || []).map(String));
+      box.innerHTML = availableSignatories.map(s => {
+        const checked = selectedSet.has(String(s.id));
+        return `
+          <label class="flex items-center justify-between p-2.5 bg-white rounded-xl border ${checked ? 'border-amber-400 bg-amber-50/40' : 'border-slate-200'} cursor-pointer hover:border-amber-300 transition">
+            <div class="flex items-center space-x-2.5 min-w-0">
+              <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleCertSignatory('${s.id}', this.checked)" class="w-4 h-4 rounded text-amber-600 focus:ring-amber-500">
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-slate-900 truncate">${s.name}</p>
+                <p class="text-[10px] text-slate-500 font-sarabun truncate">${String(s.position || '').replace(/\r?\n/g, ' ')}</p>
+              </div>
+            </div>
+            ${s.signature_image ? `<img src="${s.signature_image}" class="h-8 max-w-[90px] object-contain ml-2 flex-shrink-0">` : ''}
+          </label>
+        `;
+      }).join('');
+    }
+
+    window.toggleCertSignatory = function (sigId, isChecked) {
+      const ids = (currentCertConfig.signatory_ids || []).map(String);
+      if (isChecked) {
+        if (!ids.includes(String(sigId))) ids.push(String(sigId));
+      } else {
+        const idx = ids.indexOf(String(sigId));
+        if (idx !== -1) ids.splice(idx, 1);
+      }
+      currentCertConfig.signatory_ids = ids;
+      renderCertSignatorySelector();
+      renderCertPreview();
+    };
+
+    // --- Canvas Renderer สำหรับ Live Preview ใน Admin ---
+    function formatThaiDatePreview(dateStr) {
+      const months = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+      let d = dateStr ? new Date(dateStr + 'T00:00:00') : new Date();
+      if (isNaN(d.getTime())) d = new Date();
+      return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear() + 543}`;
+    }
+
+    function loadImgPreviewSafe(src) {
+      return new Promise(resolve => {
+        if (!src) return resolve(null);
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    function wrapThaiPreviewText(ctx, rawText, maxWidth) {
+      const paragraphs = String(rawText || '').split(/\r?\n/);
+      const lines = [];
+      const segmenter = (typeof Intl !== 'undefined' && Intl.Segmenter) ? new Intl.Segmenter('th', { granularity: 'word' }) : null;
+      paragraphs.forEach(para => {
+        if (!para.trim()) { lines.push(''); return; }
+        const tokens = segmenter ? Array.from(segmenter.segment(para)).map(s => s.segment) : para.split(/( +)/);
+        let cur = '';
+        for (let i = 0; i < tokens.length; i++) {
+          const test = cur + tokens[i];
+          if (ctx.measureText(test).width > maxWidth && cur.length > 0) {
+            lines.push(cur.trimEnd());
+            cur = tokens[i].trimStart();
+          } else {
+            cur = test;
+          }
+        }
+        if (cur.trim()) lines.push(cur.trimEnd());
+      });
+      return lines;
+    }
+
+    function drawCertPreviewBackdrop(ctx, W, H, template) {
+      if (template === 'executive_dark') {
+        const g = ctx.createLinearGradient(0, 0, W, H);
+        g.addColorStop(0, '#090e1a'); g.addColorStop(0.5, '#111827'); g.addColorStop(1, '#0f172a');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = 'rgba(217, 179, 86, 0.14)';
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(420, 0); ctx.lineTo(0, 320); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(W, H); ctx.lineTo(W - 420, H); ctx.lineTo(W, H - 320); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 4; ctx.strokeRect(42, 42, W - 84, H - 84);
+        ctx.strokeStyle = 'rgba(212, 175, 55, 0.45)'; ctx.lineWidth = 1.5; ctx.strokeRect(56, 56, W - 112, H - 112);
+      } else if (template === 'minimal_emerald') {
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#065f46'); g.addColorStop(1, '#0d9488');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 44, H);
+        ctx.fillStyle = '#d97706'; ctx.fillRect(44, 0, 8, H);
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.06)';
+        ctx.beginPath(); ctx.arc(W - 90, 90, 260, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2; ctx.strokeRect(76, 44, W - 120, H - 88);
+      } else if (template === 'royal_indigo') {
+        const g = ctx.createLinearGradient(0, 0, W, H);
+        g.addColorStop(0, '#eef2ff'); g.addColorStop(0.5, '#ffffff'); g.addColorStop(1, '#f5f3ff');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#312e81';
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(340, 0); ctx.lineTo(240, 110); ctx.lineTo(0, 110); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(W, H); ctx.lineTo(W - 340, H); ctx.lineTo(W - 240, H - 110); ctx.lineTo(W, H - 110); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.beginPath(); ctx.roundRect(64, 64, W - 128, H - 128, 24); ctx.fill();
+        ctx.strokeStyle = '#c7d2fe'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(64, 64, W - 128, H - 128, 24); ctx.stroke();
+      } else {
+        ctx.fillStyle = '#fcfbf7'; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(380, 0); ctx.lineTo(0, 270); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#d4af37';
+        ctx.beginPath(); ctx.moveTo(380, 0); ctx.lineTo(430, 0); ctx.lineTo(0, 305); ctx.lineTo(0, 270); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.moveTo(W, H); ctx.lineTo(W - 380, H); ctx.lineTo(W, H - 270); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#d4af37';
+        ctx.beginPath(); ctx.moveTo(W - 380, H); ctx.lineTo(W - 430, H); ctx.lineTo(W, H - 305); ctx.lineTo(W, H - 270); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 3; ctx.strokeRect(48, 48, W - 96, H - 96);
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.2)'; ctx.lineWidth = 1.5; ctx.strokeRect(60, 60, W - 120, H - 120);
+      }
+    }
+
+    let certPreviewSeq = 0;
+    window.renderCertPreview = async function () {
+      const seq = ++certPreviewSeq;
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      if (seq !== certPreviewSeq) return;
+
+      const canvas = document.getElementById('cert-preview-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+      const cfg = collectCertConfigFromEditor();
+
+      ctx.clearRect(0, 0, W, H);
+      if (cfg.background_image) {
+        const bg = await loadImgPreviewSafe(cfg.background_image);
+        if (seq !== certPreviewSeq) return;
+        if (bg) {
+          const s = Math.max(W / bg.width, H / bg.height);
+          ctx.drawImage(bg, (W - bg.width * s) / 2, (H - bg.height * s) / 2, bg.width * s, bg.height * s);
+        } else {
+          drawCertPreviewBackdrop(ctx, W, H, cfg.template);
+        }
+      } else {
+        drawCertPreviewBackdrop(ctx, W, H, cfg.template);
+      }
+
+      const alpha = Math.max(0, Math.min(0.95, parseFloat(cfg.overlay_opacity) || 0));
+      if (alpha > 0) {
+        ctx.save();
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+        ctx.beginPath(); ctx.roundRect(96, 80, W - 192, H - 160, 24); ctx.fill();
+        ctx.restore();
+      }
+
+      const sampleName = document.getElementById('cert-preview-sample-name').value.trim() || 'นายสมชาย ใจดี';
+      const evTitle = document.getElementById('ev-title').value.trim() || 'หัวข้อการอบรมหรือการประชุม';
+      const evTypeTh = document.getElementById('ev-type').value === 'meeting' ? 'การประชุม' : 'การอบรม';
+      const evDate = document.getElementById('ev-start-date').value;
+      const dateTh = formatThaiDatePreview(evDate);
+      const evLoc = document.getElementById('ev-location').value.trim() || 'ห้องประชุม';
+
+      const subVars = (str) => String(str || '')
+        .replace(/\{name\}/g, sampleName)
+        .replace(/\{event_title\}/g, evTitle)
+        .replace(/\{event_type\}/g, evTypeTh)
+        .replace(/\{date_th\}/g, dateTh)
+        .replace(/\{date\}/g, evDate || dateTh)
+        .replace(/\{location\}/g, evLoc)
+        .replace(/\{department\}/g, 'หน่วยงานตัวอย่าง')
+        .replace(/\{position\}/g, 'ตำแหน่งตัวอย่าง')
+        .replace(/\{code\}/g, 'REG-2601-0001');
+
+      const safeLeft = 150, safeRight = W - 150, safeCenter = W / 2, maxTextWidth = safeRight - safeLeft;
+      let cursorY = parseInt(cfg.padding_top, 10) || 120;
+
+      for (const blk of cfg.blocks) {
+        const txt = subVars(blk.text).trim();
+        if (!txt) continue;
+        const fs = parseInt(blk.fontSize, 10) || 30;
+        const fw = blk.fontWeight || '500';
+        const align = ['left', 'center', 'right'].includes(blk.align) ? blk.align : 'center';
+        const gap = isNaN(parseInt(blk.marginBottom, 10)) ? 18 : parseInt(blk.marginBottom, 10);
+
+        ctx.save();
+        ctx.font = `${fw} ${fs}px "Prompt", "Sarabun", sans-serif`;
+        ctx.fillStyle = blk.color || '#1e293b';
+        ctx.textAlign = align;
+        ctx.textBaseline = 'top';
+        const xPos = align === 'left' ? safeLeft : (align === 'right' ? safeRight : safeCenter);
+        const lines = wrapThaiPreviewText(ctx, txt, maxTextWidth);
+        const lh = Math.round(fs * 1.38);
+        lines.forEach(l => { ctx.fillText(l, xPos, cursorY); cursorY += lh; });
+        ctx.restore();
+        cursorY += gap;
+      }
+
+      const selectedSigs = (cfg.signatory_ids || [])
+        .map(id => availableSignatories.find(s => String(s.id) === String(id)))
+        .filter(Boolean);
+      const isDarkBg = !cfg.background_image && cfg.template === 'executive_dark' && alpha < 0.4;
+
+      if (selectedSigs.length > 0) {
+        const sigBaseY = Math.max(cursorY + 26, H - 295);
+        const colW = (W - 440) / selectedSigs.length;
+        const imgs = await Promise.all(selectedSigs.map(s => loadImgPreviewSafe(s.signature_image)));
+        if (seq !== certPreviewSeq) return;
+
+        selectedSigs.forEach((sig, i) => {
+          const cx = 220 + colW * i + colW / 2;
+          const img = imgs[i];
+          if (img) {
+            const r = Math.min(240 / img.width, 95 / img.height, 1);
+            const dw = img.width * r, dh = img.height * r;
+            ctx.drawImage(img, cx - dw / 2, sigBaseY + (95 - dh), dw, dh);
+          }
+          const lineY = sigBaseY + 104;
+          ctx.save();
+          ctx.strokeStyle = isDarkBg ? 'rgba(212, 175, 55, 0.7)' : '#94a3b8';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.moveTo(cx - 125, lineY); ctx.lineTo(cx + 125, lineY); ctx.stroke();
+          ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+          ctx.fillStyle = isDarkBg ? '#f8fafc' : '#0f172a';
+          ctx.font = '600 24px "Prompt", "Sarabun", sans-serif';
+          ctx.fillText(`(${sig.name})`, cx, lineY + 12);
+          ctx.fillStyle = isDarkBg ? '#cbd5e1' : '#475569';
+          ctx.font = '400 20px "Sarabun", "Prompt", sans-serif';
+          String(sig.position || '').split(/\r?\n/).forEach((pl, pi) => {
+            ctx.fillText(pl.trim(), cx, lineY + 46 + pi * 28);
+          });
+          ctx.restore();
+        });
+      }
+
+      if (cfg.show_qr !== false) {
+        ctx.save();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.roundRect(80, H - 194, 112, 112, 10); ctx.fill();
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2; ctx.strokeRect(88, H - 186, 96, 96);
+        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 14px monospace'; ctx.textAlign = 'center';
+        ctx.fillText('QR VERIFY', 136, H - 134);
+        ctx.restore();
+      }
+      if (cfg.show_code !== false) {
+        ctx.save();
+        ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+        ctx.fillStyle = isDarkBg ? '#94a3b8' : '#64748b';
+        ctx.font = '500 16px "Prompt", monospace';
+        const cx = cfg.show_qr !== false ? 214 : 88;
+        ctx.fillText('เลขที่อ้างอิง: REG-2601-0001', cx, H - 122);
+        ctx.font = '400 14px "Sarabun", sans-serif';
+        ctx.fillText('สแกน QR Code เพื่อตรวจสอบความถูกต้อง', cx, H - 98);
+        ctx.restore();
+      }
+    };
+
+    window.downloadCertPreviewPng = function () {
+      const canvas = document.getElementById('cert-preview-canvas');
+      const link = document.createElement('a');
+      link.download = 'certificate-preview.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    };
   </script>
 </body>
 

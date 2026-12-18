@@ -466,11 +466,18 @@
               </button>
             </td>
 
-            <!-- ปุ่มลบ -->
+            <!-- ปุ่มลบและเกียรติบัตร -->
             <td class="py-3 px-3.5 text-center no-print">
-              <button onclick="deleteRegistration(${r.id}, '${r.full_name.replace(/'/g, "\\'")}')" class="p-1 text-slate-400 hover:text-red-600 rounded transition" title="ลบรายการ">
-                <i data-lucide="trash-2" class="w-4 h-4"></i>
-              </button>
+              <div class="inline-flex items-center space-x-1">
+                ${(eventInfo && (eventInfo.cert_enabled === 1 || eventInfo.cert_enabled === true)) ? `
+                  <a href="/cert/${encodeURIComponent(r.registration_code)}" target="_blank" class="p-1.5 text-amber-600 hover:bg-amber-50 rounded-lg transition" title="ดู/ดาวน์โหลดเกียรติบัตร">
+                    <i data-lucide="award" class="w-4 h-4"></i>
+                  </a>
+                ` : ''}
+                <button onclick="deleteRegistration(${r.id}, '${r.full_name.replace(/'/g, "\\'")}')" class="p-1 text-slate-400 hover:text-red-600 rounded transition" title="ลบรายการ">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
             </td>
           </tr>
         `;

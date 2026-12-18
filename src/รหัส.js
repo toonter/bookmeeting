@@ -13,6 +13,7 @@ const ADMIN_PASS = 'toon3954';
 const KEY_EVENTS = 'APP_EVENTS_DATA';
 const KEY_REGISTRATIONS = 'APP_REGISTRATIONS_DATA';
 const KEY_USERS = 'APP_USERS_DATA';
+const KEY_SIGNATORIES = 'APP_SIGNATORIES_DATA';
 
 /**
  * ฟังก์ชันหลักในการเปิดหน้าเว็บ (Web App Router)
@@ -28,6 +29,8 @@ function doGet(e) {
     templateName = 'register';
   } else if (page === 'ticket') {
     templateName = 'ticket';
+  } else if (page === 'cert') {
+    templateName = 'cert';
   } else if (page === 'admin') {
     templateName = 'admin';
   } else if (page === 'report') {
@@ -194,47 +197,97 @@ function initDatabaseIfEmpty() {
 }
 
 /**
- * ผู้ช่วยจัดการฐานข้อมูล
+ * ผู้ช่วยจัดการฐานข้อมูล (รองรับการแบ่ง Chunk เพื่อไม่ให้เกินลิมิต 9KB ของ PropertiesService)
  */
+function getPropChunked(props, key) {
+  const chunkCountStr = props.getProperty(key + '__chunks');
+  if (chunkCountStr) {
+    const count = parseInt(chunkCountStr, 10) || 0;
+    let combined = '';
+    for (let i = 0; i < count; i++) {
+      combined += (props.getProperty(key + '__' + i) || '');
+    }
+    return combined || null;
+  }
+  return props.getProperty(key);
+}
+
+function setPropChunked(props, key, value) {
+  const CHUNK_SIZE = 2500;
+  const oldChunks = parseInt(props.getProperty(key + '__chunks') || '0', 10);
+  if (!value || value.length <= CHUNK_SIZE) {
+    props.setProperty(key, value || '');
+    if (oldChunks > 0) {
+      props.deleteProperty(key + '__chunks');
+      for (let i = 0; i < oldChunks; i++) {
+        props.deleteProperty(key + '__' + i);
+      }
+    }
+    return;
+  }
+  const totalChunks = Math.ceil(value.length / CHUNK_SIZE);
+  for (let i = 0; i < totalChunks; i++) {
+    props.setProperty(key + '__' + i, value.substring(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE));
+  }
+  props.setProperty(key + '__chunks', String(totalChunks));
+  props.deleteProperty(key);
+  for (let i = totalChunks; i < oldChunks; i++) {
+    props.deleteProperty(key + '__' + i);
+  }
+}
+
 function getDbUsers() {
   initDatabaseIfEmpty();
   const props = PropertiesService.getScriptProperties();
-  const json = props.getProperty(KEY_USERS);
+  const json = getPropChunked(props, KEY_USERS);
   return json ? JSON.parse(json) : [];
 }
 
 function saveDbUsers(users) {
   const props = PropertiesService.getScriptProperties();
-  props.setProperty(KEY_USERS, JSON.stringify(users));
+  setPropChunked(props, KEY_USERS, JSON.stringify(users));
 }
 
 function getDbEvents() {
   initDatabaseIfEmpty();
   const props = PropertiesService.getScriptProperties();
-  const json = props.getProperty(KEY_EVENTS);
+  const json = getPropChunked(props, KEY_EVENTS);
   const events = json ? JSON.parse(json) : [];
   // ตรวจสอบให้ทุกกิจกรรมมี created_by
   return events.map(e => ({
     ...e,
-    created_by: e.created_by || 'admin'
+    created_by: e.created_by || 'admin',
+    cert_enabled: !!e.cert_enabled,
+    cert_config: e.cert_config || null
   }));
 }
 
 function saveDbEvents(events) {
   const props = PropertiesService.getScriptProperties();
-  props.setProperty(KEY_EVENTS, JSON.stringify(events));
+  setPropChunked(props, KEY_EVENTS, JSON.stringify(events));
 }
 
 function getDbRegistrations() {
   initDatabaseIfEmpty();
   const props = PropertiesService.getScriptProperties();
-  const json = props.getProperty(KEY_REGISTRATIONS);
+  const json = getPropChunked(props, KEY_REGISTRATIONS);
   return json ? JSON.parse(json) : [];
 }
 
 function saveDbRegistrations(registrations) {
   const props = PropertiesService.getScriptProperties();
-  props.setProperty(KEY_REGISTRATIONS, JSON.stringify(registrations));
+  setPropChunked(props, KEY_REGISTRATIONS, JSON.stringify(registrations));
+}
+
+function getDbSignatories() {
+  const props = PropertiesService.getScriptProperties();
+  const json = getPropChunked(props, KEY_SIGNATORIES);
+  return json ? JSON.parse(json) : [];
+}
+
+function saveDbSignatories(signatories) {
+  const props = PropertiesService.getScriptProperties();
+  setPropChunked(props, KEY_SIGNATORIES, JSON.stringify(signatories));
 }
 
 // --------------------------------------------------------------------------
@@ -362,6 +415,7 @@ function apiGetTicket(code) {
       start_date: ev ? ev.start_date : '',
       start_time: ev ? ev.start_time : '',
       location: ev ? ev.location : '',
+      cert_enabled: !!(ev && ev.cert_enabled),
       form_details: reg.form_data || {}
     }
   };
@@ -430,6 +484,8 @@ function apiSaveEvent(eventData, sessionUser) {
         is_active: eventData.is_active !== undefined ? eventData.is_active : true,
         banner_color: eventData.banner_color || 'indigo',
         banner_image: eventData.banner_image || '',
+        cert_enabled: !!eventData.cert_enabled,
+        cert_config: eventData.cert_config || null,
         fields_config: eventData.fields_config || [],
         created_by: creator
       };
@@ -455,6 +511,8 @@ function apiSaveEvent(eventData, sessionUser) {
     is_active: eventData.is_active !== undefined ? eventData.is_active : true,
     banner_color: eventData.banner_color || 'indigo',
     banner_image: eventData.banner_image || '',
+    cert_enabled: !!eventData.cert_enabled,
+    cert_config: eventData.cert_config || null,
     fields_config: eventData.fields_config || [],
     created_by: currentUsername,
     created_at: Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm:ss')
@@ -689,5 +747,121 @@ function apiGetDashboard(eventId) {
     },
     dept_stats: deptStats,
     timeline_stats: timelineStats
+  };
+}
+
+// --------------------------------------------------------------------------
+// APIs จัดการลายเซ็นผู้ลงนาม (Admin Only) และระบบเกียรติบัตรออนไลน์
+// --------------------------------------------------------------------------
+
+/**
+ * ดึงรายชื่อผู้ลงนาม (Admin เห็นทั้งหมด, Staff เห็นเฉพาะที่เปิดใช้งานเพื่อนำไปเลือกในกิจกรรม)
+ */
+function apiGetSignatories(sessionUser) {
+  if (!sessionUser) {
+    return { success: false, message: 'กรุณาเข้าสู่ระบบก่อนทำรายการ' };
+  }
+  const all = getDbSignatories();
+  const isAdmin = sessionUser.role === 'admin';
+  const list = isAdmin ? all : all.filter(s => s.is_active !== false);
+  return { success: true, signatories: list };
+}
+
+/**
+ * เพิ่มหรือแก้ไขผู้ลงนามและตำแหน่ง (เฉพาะ Admin เท่านั้น)
+ */
+function apiSaveSignatory(sigData, sessionUser) {
+  if (!sessionUser || sessionUser.role !== 'admin') {
+    return { success: false, message: 'เฉพาะ Admin เท่านั้นที่สามารถเพิ่มหรือแก้ไขลายเซ็นผู้ลงนามได้' };
+  }
+  const name = (sigData.name || '').trim();
+  const position = (sigData.position || '').trim();
+  if (!name) return { success: false, message: 'กรุณากรอกชื่อ-นามสกุลผู้ลงนาม' };
+  if (!position) return { success: false, message: 'กรุณากรอกตำแหน่งผู้ลงนาม' };
+
+  const list = getDbSignatories();
+  if (sigData.id) {
+    const idx = list.findIndex(s => s.id == sigData.id);
+    if (idx === -1) return { success: false, message: 'ไม่พบข้อมูลผู้ลงนาม' };
+    list[idx] = {
+      ...list[idx],
+      name: name,
+      position: position,
+      signature_image: sigData.signature_image !== undefined ? sigData.signature_image : (list[idx].signature_image || ''),
+      is_active: sigData.is_active !== undefined ? !!sigData.is_active : true
+    };
+    saveDbSignatories(list);
+    return { success: true, message: 'อัปเดตข้อมูลผู้ลงนามเรียบร้อยแล้ว', signatory: list[idx] };
+  }
+
+  const newSig = {
+    id: Date.now(),
+    name: name,
+    position: position,
+    signature_image: sigData.signature_image || '',
+    is_active: sigData.is_active !== undefined ? !!sigData.is_active : true,
+    created_at: Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm:ss')
+  };
+  list.unshift(newSig);
+  saveDbSignatories(list);
+  return { success: true, message: 'เพิ่มลายเซ็นผู้ลงนามใหม่เรียบร้อยแล้ว', signatory: newSig };
+}
+
+/**
+ * ลบผู้ลงนาม (เฉพาะ Admin เท่านั้น)
+ */
+function apiDeleteSignatory(sigId, sessionUser) {
+  if (!sessionUser || sessionUser.role !== 'admin') {
+    return { success: false, message: 'เฉพาะ Admin เท่านั้นที่สามารถลบลายเซ็นผู้ลงนามได้' };
+  }
+  let list = getDbSignatories();
+  const exists = list.some(s => s.id == sigId);
+  if (!exists) return { success: false, message: 'ไม่พบข้อมูลผู้ลงนามที่ต้องการลบ' };
+  list = list.filter(s => s.id != sigId);
+  saveDbSignatories(list);
+  return { success: true, message: 'ลบลายเซ็นผู้ลงนามเรียบร้อยแล้ว' };
+}
+
+/**
+ * ดึงข้อมูลสำหรับออกเกียรติบัตรออนไลน์ตามรหัสการลงทะเบียน
+ */
+function apiGetCertificate(code) {
+  const registrations = getDbRegistrations();
+  const reg = registrations.find(r => r.registration_code === code);
+  if (!reg) return { success: false, message: 'ไม่พบข้อมูลการลงทะเบียนรหัสนี้' };
+
+  const events = getDbEvents();
+  const ev = events.find(e => e.id === reg.event_id);
+  if (!ev) return { success: false, message: 'ไม่พบข้อมูลกิจกรรมของรหัสลงทะเบียนนี้' };
+
+  if (!ev.cert_enabled) {
+    return { success: false, message: 'กิจกรรมนี้ยังไม่ได้เปิดใช้งานระบบเกียรติบัตรออนไลน์' };
+  }
+
+  const certConfig = ev.cert_config || {};
+  const sigIds = Array.isArray(certConfig.signatory_ids) ? certConfig.signatory_ids : [];
+  const allSigs = getDbSignatories().filter(s => s.is_active !== false);
+  const selectedSigs = sigIds
+    .map(id => allSigs.find(s => String(s.id) === String(id)))
+    .filter(Boolean);
+
+  return {
+    success: true,
+    certificate: {
+      registration_code: reg.registration_code,
+      full_name: reg.full_name,
+      department: reg.department || '',
+      position: reg.position || '',
+      checked_in: reg.checked_in === 1,
+      created_at: reg.created_at,
+      event_id: ev.id,
+      event_title: ev.title,
+      event_type: ev.event_type || 'training',
+      start_date: ev.start_date || '',
+      end_date: ev.end_date || '',
+      location: ev.location || '',
+      cert_config: certConfig,
+      signatories: selectedSigs
+    }
   };
 }

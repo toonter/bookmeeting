@@ -163,6 +163,10 @@
       </div>
 
       <div class="flex flex-col sm:flex-row items-center justify-center gap-3 no-print pt-2">
+        <a id="btn-open-cert" href="#" class="hidden w-full sm:w-auto px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-semibold text-xs shadow-md transition flex items-center justify-center space-x-2">
+          <i data-lucide="award" class="w-4 h-4"></i>
+          <span>รับเกียรติบัตรออนไลน์</span>
+        </a>
         <button onclick="window.print()" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs shadow-md transition flex items-center justify-center space-x-2">
           <i data-lucide="printer" class="w-4 h-4"></i>
           <span>พิมพ์บัตรเข้าร่วมงาน</span>
@@ -266,6 +270,13 @@
 
       loadingBox.classList.add('hidden');
       contentBox.classList.remove('hidden');
+
+      const certBtn = document.getElementById('btn-open-cert');
+      if (t.cert_enabled && certBtn) {
+        certBtn.href = `${SCRIPT_URL}?page=cert&code=${encodeURIComponent(t.registration_code)}`;
+        certBtn.classList.remove('hidden');
+      }
+
       lucide.createIcons();
     }
 

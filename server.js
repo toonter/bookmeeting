@@ -160,7 +160,7 @@ app.get('/api/admin/events/:id', requireAuth, (req, res) => {
       return res.status(403).json({ success: false, message: 'คุณไม่มีสิทธิ์เข้าถึงกิจกรรมนี้' });
     }
 
-    // แปลง fields_config เป็น JSON Object
+    // แปลง fields_config และ cert_config เป็น JSON Object
     if (typeof event.fields_config === 'string') {
       try {
         event.fields_config = JSON.parse(event.fields_config);
@@ -168,6 +168,14 @@ app.get('/api/admin/events/:id', requireAuth, (req, res) => {
         event.fields_config = [];
       }
     }
+    if (typeof event.cert_config === 'string') {
+      try {
+        event.cert_config = JSON.parse(event.cert_config);
+      } catch (e) {
+        event.cert_config = null;
+      }
+    }
+    event.cert_enabled = event.cert_enabled === 1 || event.cert_enabled === true;
     return res.json({ success: true, event });
   } catch (error) {
     return res.status(500).json({ success: false, message: 'เกิดข้อผิดพลาด: ' + error.message });
@@ -191,6 +199,8 @@ app.post('/api/admin/events', requireAuth, (req, res) => {
       is_active,
       banner_color,
       banner_image,
+      cert_enabled,
+      cert_config,
       fields_config
     } = req.body;
 
@@ -224,6 +234,8 @@ app.post('/api/admin/events', requireAuth, (req, res) => {
       is_active: is_active !== undefined ? is_active : 1,
       banner_color: banner_color || 'indigo',
       banner_image: banner_image || '',
+      cert_enabled: !!cert_enabled,
+      cert_config: cert_config || null,
       fields_config: fields_config || []
     }, req.user.username);
 
@@ -266,6 +278,8 @@ app.put('/api/admin/events/:id', requireAuth, (req, res) => {
       is_active,
       banner_color,
       banner_image,
+      cert_enabled,
+      cert_config,
       fields_config
     } = req.body;
 
@@ -285,6 +299,8 @@ app.put('/api/admin/events/:id', requireAuth, (req, res) => {
       is_active: is_active !== undefined ? is_active : existing.is_active,
       banner_color: banner_color || existing.banner_color,
       banner_image: banner_image !== undefined ? banner_image : existing.banner_image,
+      cert_enabled: cert_enabled !== undefined ? !!cert_enabled : existing.cert_enabled === 1,
+      cert_config: cert_config !== undefined ? cert_config : existing.cert_config,
       fields_config: fields_config !== undefined ? fields_config : existing.fields_config
     });
 
@@ -405,6 +421,88 @@ app.delete('/api/admin/users/:id', requireAdmin, (req, res) => {
     return res.json({ success: true, message: `ลบผู้ใช้งาน "${target.username}" เรียบร้อยแล้ว` });
   } catch (error) {
     return res.status(500).json({ success: false, message: 'เกิดข้อผิดพลาดในการลบผู้ใช้งาน: ' + error.message });
+  }
+});
+
+// --------------------------------------------------------------------------
+// 2.6 ระบบจัดการลายเซ็นผู้ลงนามเกียรติบัตร (Signatories - Admin Only สำหรับเพิ่ม/แก้ไข/ลบ)
+// --------------------------------------------------------------------------
+
+// ดึงรายชื่อผู้ลงนาม (Staff เห็นเฉพาะที่เปิดใช้งานเพื่อเลือกใส่ในกิจกรรม, Admin เห็นทั้งหมด)
+app.get('/api/admin/signatories', requireAuth, (req, res) => {
+  try {
+    const onlyActive = req.user.role !== 'admin';
+    const list = db.getSignatories(onlyActive).map(s => ({
+      ...s,
+      is_active: s.is_active === 1
+    }));
+    return res.json({ success: true, signatories: list });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: 'เกิดข้อผิดพลาดในการดึงข้อมูลผู้ลงนาม: ' + error.message });
+  }
+});
+
+// เพิ่มผู้ลงนาม (Admin เท่านั้น)
+app.post('/api/admin/signatories', requireAdmin, (req, res) => {
+  try {
+    const { name, position, signature_image, is_active } = req.body;
+    if (!name || !name.trim()) {
+      return res.status(400).json({ success: false, message: 'กรุณากรอกชื่อ-นามสกุลผู้ลงนาม' });
+    }
+    if (!position || !position.trim()) {
+      return res.status(400).json({ success: false, message: 'กรุณากรอกตำแหน่งผู้ลงนาม' });
+    }
+    const id = db.createSignatory({ name, position, signature_image: signature_image || '', is_active });
+    const created = db.getSignatoryById(id);
+    return res.json({
+      success: true,
+      message: 'เพิ่มลายเซ็นผู้ลงนามเรียบร้อยแล้ว',
+      signatory: { ...created, is_active: created.is_active === 1 }
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: 'เกิดข้อผิดพลาดในการเพิ่มผู้ลงนาม: ' + error.message });
+  }
+});
+
+// แก้ไขผู้ลงนาม (Admin เท่านั้น)
+app.put('/api/admin/signatories/:id', requireAdmin, (req, res) => {
+  try {
+    const existing = db.getSignatoryById(req.params.id);
+    if (!existing) {
+      return res.status(404).json({ success: false, message: 'ไม่พบข้อมูลผู้ลงนาม' });
+    }
+    const { name, position, signature_image, is_active } = req.body;
+    if (!name || !name.trim() || !position || !position.trim()) {
+      return res.status(400).json({ success: false, message: 'กรุณากรอกชื่อและตำแหน่งผู้ลงนามให้ครบถ้วน' });
+    }
+    db.updateSignatory(req.params.id, {
+      name,
+      position,
+      signature_image: signature_image !== undefined ? signature_image : existing.signature_image,
+      is_active: is_active !== undefined ? !!is_active : existing.is_active === 1
+    });
+    const updated = db.getSignatoryById(req.params.id);
+    return res.json({
+      success: true,
+      message: 'อัปเดตข้อมูลผู้ลงนามเรียบร้อยแล้ว',
+      signatory: { ...updated, is_active: updated.is_active === 1 }
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: 'เกิดข้อผิดพลาดในการแก้ไขผู้ลงนาม: ' + error.message });
+  }
+});
+
+// ลบผู้ลงนาม (Admin เท่านั้น)
+app.delete('/api/admin/signatories/:id', requireAdmin, (req, res) => {
+  try {
+    const existing = db.getSignatoryById(req.params.id);
+    if (!existing) {
+      return res.status(404).json({ success: false, message: 'ไม่พบข้อมูลผู้ลงนาม' });
+    }
+    db.deleteSignatory(req.params.id);
+    return res.json({ success: true, message: 'ลบลายเซ็นผู้ลงนามเรียบร้อยแล้ว' });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: 'เกิดข้อผิดพลาดในการลบผู้ลงนาม: ' + error.message });
   }
 });
 
@@ -717,7 +815,59 @@ app.get('/api/public/ticket/:code', (req, res) => {
         checked_in: ticket.checked_in === 1,
         checked_in_at: ticket.checked_in_at,
         created_at: ticket.created_at,
+        cert_enabled: ticket.cert_enabled === 1,
         form_details: parsedForm
+      }
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: 'เกิดข้อผิดพลาด: ' + error.message });
+  }
+});
+
+// ข้อมูลสำหรับออกเกียรติบัตรออนไลน์ (Public Certificate API)
+app.get('/api/public/certificate/:code', (req, res) => {
+  try {
+    const code = req.params.code;
+    const reg = db.getRegistrationByCode(code);
+    if (!reg) {
+      return res.status(404).json({ success: false, message: 'ไม่พบข้อมูลการลงทะเบียนรหัสนี้' });
+    }
+    if (reg.cert_enabled !== 1) {
+      return res.status(400).json({ success: false, message: 'กิจกรรมนี้ยังไม่ได้เปิดใช้งานระบบเกียรติบัตรออนไลน์' });
+    }
+
+    let certConfig = {};
+    if (reg.cert_config) {
+      try {
+        certConfig = typeof reg.cert_config === 'string' ? JSON.parse(reg.cert_config) : reg.cert_config;
+      } catch (e) {
+        certConfig = {};
+      }
+    }
+
+    const sigIds = Array.isArray(certConfig.signatory_ids) ? certConfig.signatory_ids : [];
+    const activeSigs = db.getSignatories(true);
+    const selectedSigs = sigIds
+      .map(id => activeSigs.find(s => String(s.id) === String(id)))
+      .filter(Boolean);
+
+    return res.json({
+      success: true,
+      certificate: {
+        registration_code: reg.registration_code,
+        full_name: reg.full_name,
+        department: reg.department || '',
+        position: reg.position || '',
+        checked_in: reg.checked_in === 1,
+        created_at: reg.created_at,
+        event_id: reg.event_id,
+        event_title: reg.event_title,
+        event_type: reg.event_type || 'training',
+        start_date: reg.start_date || '',
+        end_date: reg.end_date || '',
+        location: reg.location || '',
+        cert_config: certConfig,
+        signatories: selectedSigs
       }
     });
   } catch (error) {
@@ -751,6 +901,11 @@ app.get('/register/:slug', (req, res) => {
 // หน้าบัตรยืนยันการลงทะเบียน (E-Ticket)
 app.get('/ticket/:code', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'ticket.html'));
+});
+
+// หน้าเกียรติบัตรออนไลน์ (Certificate)
+app.get('/cert/:code', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'cert.html'));
 });
 
 // หน้า 404 อื่นๆ ย้ายไปหน้าหลัก

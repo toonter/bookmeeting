@@ -59,6 +59,30 @@ function initDatabase() {
     // Column already exists
   }
 
+  // ตรวจสอบคอลัมน์ระบบเกียรติบัตรออนไลน์ใน events
+  try {
+    db.exec(`ALTER TABLE events ADD COLUMN cert_enabled INTEGER DEFAULT 0`);
+  } catch (e) {
+    // Column already exists
+  }
+  try {
+    db.exec(`ALTER TABLE events ADD COLUMN cert_config TEXT`);
+  } catch (e) {
+    // Column already exists
+  }
+
+  // 5. ตารางลายเซ็นผู้ลงนามเกียรติบัตร (signatories)
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS signatories (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      position TEXT NOT NULL,
+      signature_image TEXT,
+      is_active INTEGER DEFAULT 1,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
+
   // 2. ตารางผู้ลงทะเบียน (registrations)
   db.exec(`
     CREATE TABLE IF NOT EXISTS registrations (
@@ -462,9 +486,14 @@ function createEvent(eventData, creatorUsername) {
   const stmt = db.prepare(`
     INSERT INTO events (
       slug, title, description, event_type, start_date, start_time,
-      end_date, end_time, location, max_seats, is_active, banner_color, banner_image, fields_config, created_by
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      end_date, end_time, location, max_seats, is_active, banner_color, banner_image,
+      cert_enabled, cert_config, fields_config, created_by
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
+
+  const certConfigStr = eventData.cert_config
+    ? (typeof eventData.cert_config === 'string' ? eventData.cert_config : JSON.stringify(eventData.cert_config))
+    : null;
 
   const result = stmt.run(
     eventData.slug,
@@ -480,6 +509,8 @@ function createEvent(eventData, creatorUsername) {
     eventData.is_active !== undefined ? (eventData.is_active ? 1 : 0) : 1,
     eventData.banner_color || 'indigo',
     eventData.banner_image || '',
+    eventData.cert_enabled ? 1 : 0,
+    certConfigStr,
     typeof eventData.fields_config === 'string' ? eventData.fields_config : JSON.stringify(eventData.fields_config),
     creatorUsername || 'admin'
   );
@@ -504,10 +535,16 @@ function updateEvent(id, eventData) {
       is_active = ?,
       banner_color = ?,
       banner_image = ?,
+      cert_enabled = ?,
+      cert_config = ?,
       fields_config = ?,
       updated_at = CURRENT_TIMESTAMP
     WHERE id = ?
   `);
+
+  const certConfigStr = eventData.cert_config
+    ? (typeof eventData.cert_config === 'string' ? eventData.cert_config : JSON.stringify(eventData.cert_config))
+    : null;
 
   stmt.run(
     eventData.slug,
@@ -523,6 +560,8 @@ function updateEvent(id, eventData) {
     eventData.is_active ? 1 : 0,
     eventData.banner_color || 'indigo',
     eventData.banner_image !== undefined ? eventData.banner_image : '',
+    eventData.cert_enabled ? 1 : 0,
+    certConfigStr,
     typeof eventData.fields_config === 'string' ? eventData.fields_config : JSON.stringify(eventData.fields_config),
     id
   );
@@ -575,10 +614,11 @@ function createRegistration(eventId, regData) {
   };
 }
 
-// ฟังก์ชันดึงข้อมูลผู้ลงทะเบียนตามรหัสลงทะเบียน (สำหรับแสดงบัตร E-ticket)
+// ฟังก์ชันดึงข้อมูลผู้ลงทะเบียนตามรหัสลงทะเบียน (สำหรับแสดงบัตร E-ticket และเกียรติบัตร)
 function getRegistrationByCode(code) {
   const query = db.prepare(`
-    SELECT r.*, e.title as event_title, e.start_date, e.start_time, e.location, e.event_type
+    SELECT r.*, e.title as event_title, e.start_date, e.start_time, e.end_date, e.end_time,
+           e.location, e.event_type, e.cert_enabled, e.cert_config
     FROM registrations r
     JOIN events e ON r.event_id = e.id
     WHERE r.registration_code = ?
@@ -724,6 +764,50 @@ function removeSession(token) {
   stmt.run(token);
 }
 
+// ฟังก์ชันจัดการลายเซ็นผู้ลงนาม (Signatories)
+function getSignatories(onlyActive = false) {
+  const sql = onlyActive
+    ? 'SELECT * FROM signatories WHERE is_active = 1 ORDER BY id DESC'
+    : 'SELECT * FROM signatories ORDER BY id DESC';
+  return db.prepare(sql).all();
+}
+
+function getSignatoryById(id) {
+  return db.prepare('SELECT * FROM signatories WHERE id = ?').get(id);
+}
+
+function createSignatory(data) {
+  const stmt = db.prepare(`
+    INSERT INTO signatories (name, position, signature_image, is_active)
+    VALUES (?, ?, ?, ?)
+  `);
+  const result = stmt.run(
+    data.name.trim(),
+    data.position.trim(),
+    data.signature_image || '',
+    data.is_active !== undefined ? (data.is_active ? 1 : 0) : 1
+  );
+  return result.lastInsertRowid;
+}
+
+function updateSignatory(id, data) {
+  const stmt = db.prepare(`
+    UPDATE signatories SET name = ?, position = ?, signature_image = ?, is_active = ?
+    WHERE id = ?
+  `);
+  return stmt.run(
+    data.name.trim(),
+    data.position.trim(),
+    data.signature_image !== undefined ? data.signature_image : '',
+    data.is_active ? 1 : 0,
+    id
+  );
+}
+
+function deleteSignatory(id) {
+  return db.prepare('DELETE FROM signatories WHERE id = ?').run(id);
+}
+
 // เริ่มต้นฐานข้อมูล
 initDatabase();
 
@@ -748,5 +832,10 @@ module.exports = {
   deleteUser,
   createSession,
   verifySession,
-  removeSession
+  removeSession,
+  getSignatories,
+  getSignatoryById,
+  createSignatory,
+  updateSignatory,
+  deleteSignatory
 };

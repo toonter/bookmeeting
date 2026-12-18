@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>เกียรติบัตรออนไลน์ (Online Certificate)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@400;600;700&family=Prompt:wght@300;400;500;600;700;800&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    body { font-family: 'Prompt', 'Sarabun', sans-serif; }
+    @media print {
+      @page { size: A4 landscape; margin: 0; }
+      body { background: white !important; margin: 0; padding: 0; }
+      .no-print { display: none !important; }
+      .cert-print-wrap {
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100vw !important;
+        height: 100vh !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+      }
+      #cert-canvas {
+        width: 100% !important;
+        height: auto !important;
+        max-height: 100vh !important;
+        border-radius: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 flex flex-col">
+
+  <!-- แถบนำทางด้านบน -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs no-print">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+      <a href="/" class="flex items-center space-x-2.5">
+        <div class="w-9 h-9 rounded-xl bg-amber-500 flex items-center justify-center text-white shadow-sm">
+          <i data-lucide="award" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-sm font-bold text-slate-900 leading-tight">เกียรติบัตรออนไลน์</h1>
+          <p class="text-[11px] text-slate-500">Online Certificate System</p>
+        </div>
+      </a>
+
+      <div class="flex items-center space-x-2">
+        <a id="nav-ticket-link" href="/" class="hidden sm:inline-flex px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition items-center space-x-1">
+          <i data-lucide="ticket" class="w-3.5 h-3.5"></i>
+          <span>ดูบัตร E-Ticket</span>
+        </a>
+        <button onclick="downloadCertificatePng()" id="btn-top-download" class="hidden px-3.5 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition flex items-center space-x-1.5 shadow-xs">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>ดาวน์โหลด PNG</span>
+        </button>
+        <button onclick="window.print()" id="btn-top-print" class="hidden px-3.5 py-1.5 text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-lg transition flex items-center space-x-1.5">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span>พิมพ์ / PDF</span>
+        </button>
+        <a href="/" class="px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition">
+          หน้าหลัก
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow max-w-6xl w-full mx-auto px-4 py-8">
+    <div id="loading-box" class="text-center py-20 bg-white rounded-2xl shadow-sm border border-slate-200">
+      <i data-lucide="loader-2" class="w-10 h-10 text-amber-500 mx-auto animate-spin mb-3"></i>
+      <h3 class="text-base font-semibold text-slate-800">กำลังจัดทำเกียรติบัตรออนไลน์...</h3>
+      <p class="text-xs text-slate-400 font-sarabun mt-1">กรุณารอสักครู่ ระบบกำลังสร้างเกียรติบัตรความละเอียดสูง</p>
+    </div>
+
+    <div id="error-box" class="hidden text-center py-16 bg-white rounded-2xl shadow-sm border border-red-200 p-6">
+      <div class="w-16 h-16 rounded-full bg-red-50 text-red-500 flex items-center justify-center mx-auto mb-4">
+        <i data-lucide="alert-circle" class="w-8 h-8"></i>
+      </div>
+      <h3 class="text-lg font-bold text-slate-900">ไม่สามารถแสดงเกียรติบัตรได้</h3>
+      <p id="error-desc" class="text-xs text-slate-500 mt-2 font-sarabun">ไม่พบข้อมูล หรือกิจกรรมนี้ยังไม่เปิดใช้งานระบบเกียรติบัตรออนไลน์</p>
+      <div class="mt-6">
+        <a href="/" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">กลับหน้าหลัก</a>
+      </div>
+    </div>
+
+    <div id="cert-content" class="hidden space-y-6">
+      <!-- แถบข้อมูลผู้ได้รับเกียรติบัตร -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs no-print">
+        <div class="flex items-center space-x-3">
+          <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-white flex items-center justify-center shadow-sm flex-shrink-0">
+            <i data-lucide="award" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h2 id="info-recipient-name" class="text-sm sm:text-base font-bold text-slate-900">-</h2>
+            <p id="info-event-title" class="text-xs text-slate-500 font-sarabun">-</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="downloadCertificatePng()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs shadow-sm transition flex items-center space-x-1.5">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>ดาวน์โหลดเกียรติบัตร (.PNG)</span>
+          </button>
+          <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-xs shadow-sm transition flex items-center space-x-1.5">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            <span>พิมพ์ / บันทึก PDF</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- พื้นที่แสดงภาพเกียรติบัตร (Canvas 1754x1240 A4 Landscape) -->
+      <div class="cert-print-wrap bg-white p-3 sm:p-5 rounded-3xl shadow-xl border border-slate-200/80 flex justify-center">
+        <canvas id="cert-canvas" width="1754" height="1240" class="w-full max-w-[1000px] h-auto rounded-xl shadow-md bg-white"></canvas>
+      </div>
+      <div id="hidden-qr-holder" class="hidden"></div>
+    </div>
+  </main>
+
+  <script>
+    lucide.createIcons();
+    const pathParts = window.location.pathname.split('/').filter(Boolean);
+    const targetCode = pathParts[pathParts.length - 1] || '';
+    let loadedCertData = null;
+
+    function formatThaiDate(dateStr) {
+      const months = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+      let d = dateStr ? new Date(dateStr + 'T00:00:00') : new Date();
+      if (isNaN(d.getTime())) d = new Date();
+      return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear() + 543}`;
+    }
+
+    function getDefaultCertConfig() {
+      return {
+        template: 'modern_gold',
+        background_image: '',
+        overlay_opacity: 0,
+        padding_top: 120,
+        show_qr: true,
+        show_code: true,
+        blocks: [
+          { id: 'b_org', label: 'ชื่อหน่วยงาน / หัวเรื่อง', text: 'สำนักงานเขตพื้นที่การศึกษาประถมศึกษาปทุมธานี เขต 1', fontSize: 28, fontWeight: '600', color: '#334155', align: 'center', marginBottom: 18 },
+          { id: 'b_title', label: 'หัวข้อเกียรติบัตร', text: 'เกียรติบัตร', fontSize: 76, fontWeight: '700', color: '#1e3a8a', align: 'center', marginBottom: 16 },
+          { id: 'b_intro', label: 'คำนำหน้าชื่อ', text: 'ขอมอบเกียรติบัตรฉบับนี้ให้ไว้เพื่อแสดงว่า', fontSize: 30, fontWeight: '500', color: '#475569', align: 'center', marginBottom: 26 },
+          { id: 'b_name', label: 'ชื่อผู้ได้รับเกียรติบัตร', text: '{name}', fontSize: 58, fontWeight: '700', color: '#0f172a', align: 'center', marginBottom: 26 },
+          { id: 'b_body', label: 'ข้อความรายละเอียด / หัวข้อกิจกรรม', text: 'ได้เข้าร่วม{event_type} เรื่อง {event_title}', fontSize: 32, fontWeight: '500', color: '#1e293b', align: 'center', marginBottom: 20 },
+          { id: 'b_date', label: 'วันที่ให้ไว้', text: 'ให้ไว้ ณ วันที่ {date_th}', fontSize: 26, fontWeight: '400', color: '#475569', align: 'center', marginBottom: 16 }
+        ],
+        signatory_ids: []
+      };
+    }
+
+    function loadImageSafe(src) {
+      return new Promise((resolve) => {
+        if (!src) return resolve(null);
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    function generateQrCanvas(text) {
+      return new Promise((resolve) => {
+        const holder = document.getElementById('hidden-qr-holder');
+        holder.innerHTML = '';
+        try {
+          new QRCode(holder, {
+            text: text,
+            width: 160,
+            height: 160,
+            colorDark: '#0f172a',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.M
+          });
+          setTimeout(() => {
+            const canvas = holder.querySelector('canvas');
+            const img = holder.querySelector('img');
+            if (canvas) return resolve(canvas);
+            if (img && img.src) {
+              loadImageSafe(img.src).then(resolve);
+            } else {
+              resolve(null);
+            }
+          }, 80);
+        } catch (e) {
+          resolve(null);
+        }
+      });
+    }
+
+    function wrapThaiText(ctx, rawText, maxWidth) {
+      const paragraphs = String(rawText || '').split(/\r?\n/);
+      const lines = [];
+      const segmenter = (typeof Intl !== 'undefined' && Intl.Segmenter)
+        ? new Intl.Segmenter('th', { granularity: 'word' })
+        : null;
+
+      paragraphs.forEach(para => {
+        if (!para.trim()) {
+          lines.push('');
+          return;
+        }
+        const tokens = segmenter
+          ? Array.from(segmenter.segment(para)).map(s => s.segment)
+          : para.split(/( +)/);
+
+        let currentLine = '';
+        for (let i = 0; i < tokens.length; i++) {
+          const tok = tokens[i];
+          const testLine = currentLine + tok;
+          if (ctx.measureText(testLine).width > maxWidth && currentLine.length > 0) {
+            lines.push(currentLine.trimEnd());
+            currentLine = tok.trimStart();
+          } else {
+            currentLine = testLine;
+          }
+        }
+        if (currentLine.trim()) lines.push(currentLine.trimEnd());
+      });
+      return lines;
+    }
+
+    function drawTemplateBackdrop(ctx, W, H, template) {
+      if (template === 'executive_dark') {
+        const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+        bgGrad.addColorStop(0, '#090e1a');
+        bgGrad.addColorStop(0.5, '#111827');
+        bgGrad.addColorStop(1, '#0f172a');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.fillStyle = 'rgba(217, 179, 86, 0.14)';
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(420, 0); ctx.lineTo(0, 320); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(W, H); ctx.lineTo(W - 420, H); ctx.lineTo(W, H - 320); ctx.closePath(); ctx.fill();
+
+        ctx.strokeStyle = '#d4af37';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(42, 42, W - 84, H - 84);
+        ctx.strokeStyle = 'rgba(212, 175, 55, 0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(56, 56, W - 112, H - 112);
+
+        ctx.fillStyle = '#d4af37';
+        [[42, 42], [W - 58, 42], [42, H - 58], [W - 58, H - 58]].forEach(([x, y]) => ctx.fillRect(x, y, 16, 16));
+      } else if (template === 'minimal_emerald') {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, W, H);
+
+        const barGrad = ctx.createLinearGradient(0, 0, 0, H);
+        barGrad.addColorStop(0, '#065f46');
+        barGrad.addColorStop(1, '#0d9488');
+        ctx.fillStyle = barGrad;
+        ctx.fillRect(0, 0, 44, H);
+        ctx.fillStyle = '#d97706';
+        ctx.fillRect(44, 0, 8, H);
+
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.06)';
+        ctx.beginPath(); ctx.arc(W - 90, 90, 260, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(W - 220, H - 40, 180, 0, Math.PI * 2); ctx.fill();
+
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(76, 44, W - 120, H - 88);
+      } else if (template === 'royal_indigo') {
+        const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+        bgGrad.addColorStop(0, '#eef2ff');
+        bgGrad.addColorStop(0.5, '#ffffff');
+        bgGrad.addColorStop(1, '#f5f3ff');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.fillStyle = '#312e81';
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(340, 0); ctx.lineTo(240, 110); ctx.lineTo(0, 110); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#6366f1';
+        ctx.beginPath(); ctx.moveTo(0, 110); ctx.lineTo(240, 110); ctx.lineTo(190, 150); ctx.lineTo(0, 150); ctx.closePath(); ctx.fill();
+
+        ctx.fillStyle = '#312e81';
+        ctx.beginPath(); ctx.moveTo(W, H); ctx.lineTo(W - 340, H); ctx.lineTo(W - 240, H - 110); ctx.lineTo(W, H - 110); ctx.closePath(); ctx.fill();
+
+        ctx.save();
+        ctx.shadowColor = 'rgba(49, 46, 129, 0.12)';
+        ctx.shadowBlur = 32;
+        ctx.fillStyle = 'rgba(255,255,255,0.92)';
+        ctx.beginPath();
+        ctx.roundRect(64, 64, W - 128, H - 128, 24);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.strokeStyle = '#c7d2fe';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(64, 64, W - 128, H - 128, 24);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#fcfbf7';
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(380, 0); ctx.lineTo(0, 270); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#d4af37';
+        ctx.beginPath(); ctx.moveTo(380, 0); ctx.lineTo(430, 0); ctx.lineTo(0, 305); ctx.lineTo(0, 270); ctx.closePath(); ctx.fill();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.moveTo(W, H); ctx.lineTo(W - 380, H); ctx.lineTo(W, H - 270); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#d4af37';
+        ctx.beginPath(); ctx.moveTo(W - 380, H); ctx.lineTo(W - 430, H); ctx.lineTo(W, H - 305); ctx.lineTo(W, H - 270); ctx.closePath(); ctx.fill();
+
+        ctx.strokeStyle = '#d4af37';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(48, 48, W - 96, H - 96);
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.2)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(60, 60, W - 120, H - 120);
+      }
+    }
+
+    async function renderCertificateCanvas(canvas, certData, verifyUrl) {
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+      }
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+      const cfg = Object.assign(getDefaultCertConfig(), certData.cert_config || {});
+
+      ctx.clearRect(0, 0, W, H);
+      if (cfg.background_image) {
+        const bgImg = await loadImageSafe(cfg.background_image);
+        if (bgImg) {
+          const scale = Math.max(W / bgImg.width, H / bgImg.height);
+          const dw = bgImg.width * scale;
+          const dh = bgImg.height * scale;
+          ctx.drawImage(bgImg, (W - dw) / 2, (H - dh) / 2, dw, dh);
+        } else {
+          drawTemplateBackdrop(ctx, W, H, cfg.template);
+        }
+      } else {
+        drawTemplateBackdrop(ctx, W, H, cfg.template);
+      }
+
+      const overlayAlpha = Math.max(0, Math.min(0.95, parseFloat(cfg.overlay_opacity) || 0));
+      if (overlayAlpha > 0) {
+        ctx.save();
+        ctx.fillStyle = `rgba(255, 255, 255, ${overlayAlpha})`;
+        ctx.beginPath();
+        ctx.roundRect(96, 80, W - 192, H - 160, 24);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      const eventTypeTh = certData.event_type === 'meeting' ? 'การประชุม' : 'การอบรม';
+      const dateTh = formatThaiDate(certData.start_date);
+      const replaceVars = (str) => String(str || '')
+        .replace(/\{name\}/g, certData.full_name || 'ผู้เข้าร่วมกิจกรรม')
+        .replace(/\{event_title\}/g, certData.event_title || '')
+        .replace(/\{event_type\}/g, eventTypeTh)
+        .replace(/\{date_th\}/g, dateTh)
+        .replace(/\{date\}/g, certData.start_date || dateTh)
+        .replace(/\{location\}/g, certData.location || '')
+        .replace(/\{department\}/g, certData.department || '')
+        .replace(/\{position\}/g, certData.position || '')
+        .replace(/\{code\}/g, certData.registration_code || '');
+
+      const safeLeft = 150;
+      const safeRight = W - 150;
+      const safeCenter = W / 2;
+      const maxTextWidth = safeRight - safeLeft;
+
+      let cursorY = parseInt(cfg.padding_top, 10);
+      if (isNaN(cursorY)) cursorY = 120;
+
+      const blocks = Array.isArray(cfg.blocks) && cfg.blocks.length > 0
+        ? cfg.blocks
+        : getDefaultCertConfig().blocks;
+
+      for (const blk of blocks) {
+        const text = replaceVars(blk.text).trim();
+        if (!text) continue;
+
+        const fontSize = parseInt(blk.fontSize, 10) || 30;
+        const fontWeight = blk.fontWeight || '500';
+        const color = blk.color || '#1e293b';
+        const align = ['left', 'center', 'right'].includes(blk.align) ? blk.align : 'center';
+        const marginBottom = parseInt(blk.marginBottom, 10);
+        const gap = isNaN(marginBottom) ? 18 : marginBottom;
+
+        ctx.save();
+        ctx.font = `${fontWeight} ${fontSize}px "Prompt", "Sarabun", sans-serif`;
+        ctx.fillStyle = color;
+        ctx.textAlign = align;
+        ctx.textBaseline = 'top';
+
+        const xPos = align === 'left' ? safeLeft : (align === 'right' ? safeRight : safeCenter);
+        const lines = wrapThaiText(ctx, text, maxTextWidth);
+        const lineHeight = Math.round(fontSize * 1.38);
+
+        for (const line of lines) {
+          ctx.fillText(line, xPos, cursorY);
+          cursorY += lineHeight;
+        }
+        ctx.restore();
+
+        cursorY += gap;
+      }
+
+      const sigs = Array.isArray(certData.signatories) ? certData.signatories : [];
+      const isDarkBg = !cfg.background_image && cfg.template === 'executive_dark' && overlayAlpha < 0.4;
+      const sigTextColor = isDarkBg ? '#f8fafc' : '#0f172a';
+      const sigSubColor = isDarkBg ? '#cbd5e1' : '#475569';
+      const sigLineColor = isDarkBg ? 'rgba(212, 175, 55, 0.7)' : '#94a3b8';
+
+      if (sigs.length > 0) {
+        const sigBaseY = Math.max(cursorY + 26, H - 295);
+        const usableW = W - 440;
+        const startX = 220;
+        const colW = usableW / sigs.length;
+
+        const sigImages = await Promise.all(sigs.map(s => loadImageSafe(s.signature_image)));
+
+        sigs.forEach((sig, i) => {
+          const cx = startX + colW * i + colW / 2;
+          const img = sigImages[i];
+          if (img) {
+            const maxW = 240;
+            const maxH = 95;
+            const ratio = Math.min(maxW / img.width, maxH / img.height, 1);
+            const dw = img.width * ratio;
+            const dh = img.height * ratio;
+            ctx.drawImage(img, cx - dw / 2, sigBaseY + (maxH - dh), dw, dh);
+          }
+
+          const lineY = sigBaseY + 104;
+          ctx.save();
+          ctx.strokeStyle = sigLineColor;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(cx - 125, lineY);
+          ctx.lineTo(cx + 125, lineY);
+          ctx.stroke();
+
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          ctx.fillStyle = sigTextColor;
+          ctx.font = '600 24px "Prompt", "Sarabun", sans-serif';
+          ctx.fillText(`(${sig.name})`, cx, lineY + 12);
+
+          ctx.fillStyle = sigSubColor;
+          ctx.font = '400 20px "Sarabun", "Prompt", sans-serif';
+          const posLines = String(sig.position || '').split(/\r?\n/);
+          posLines.forEach((pl, pIdx) => {
+            ctx.fillText(pl.trim(), cx, lineY + 46 + pIdx * 28);
+          });
+          ctx.restore();
+        });
+      }
+
+      if (cfg.show_qr !== false && verifyUrl) {
+        const qrEl = await generateQrCanvas(verifyUrl);
+        if (qrEl) {
+          const qrX = 88;
+          const qrY = H - 186;
+          ctx.save();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.roundRect(qrX - 8, qrY - 8, 112, 112, 10);
+          ctx.fill();
+          ctx.drawImage(qrEl, qrX, qrY, 96, 96);
+          ctx.restore();
+        }
+      }
+
+      if (cfg.show_code !== false && certData.registration_code) {
+        ctx.save();
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillStyle = isDarkBg ? '#94a3b8' : '#64748b';
+        ctx.font = '500 16px "Prompt", monospace';
+        const codeX = cfg.show_qr !== false ? 214 : 88;
+        ctx.fillText(`เลขที่อ้างอิง: ${certData.registration_code}`, codeX, H - 122);
+        ctx.font = '400 14px "Sarabun", sans-serif';
+        ctx.fillText('สแกน QR Code เพื่อตรวจสอบความถูกต้อง', codeX, H - 98);
+        ctx.restore();
+      }
+    }
+
+    function downloadCertificatePng() {
+      const canvas = document.getElementById('cert-canvas');
+      const link = document.createElement('a');
+      const safeName = loadedCertData ? (loadedCertData.registration_code || 'certificate') : 'certificate';
+      link.download = `certificate-${safeName}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+
+    function showError(msg) {
+      document.getElementById('loading-box').classList.add('hidden');
+      document.getElementById('error-box').classList.remove('hidden');
+      document.getElementById('error-desc').textContent = msg || 'ไม่สามารถโหลดข้อมูลเกียรติบัตรได้';
+      lucide.createIcons();
+    }
+
+    async function initCertificate() {
+      if (!targetCode) {
+        return showError('ไม่พบรหัสลงทะเบียนในลิงก์');
+      }
+
+      try {
+        const res = await fetch(`/api/public/certificate/${encodeURIComponent(targetCode)}`);
+        const data = await res.json();
+        if (!data.success || !data.certificate) {
+          return showError(data.message || 'ไม่พบข้อมูลเกียรติบัตร');
+        }
+
+        loadedCertData = data.certificate;
+        document.title = `เกียรติบัตร - ${loadedCertData.full_name} (${loadedCertData.registration_code})`;
+        document.getElementById('info-recipient-name').textContent = loadedCertData.full_name;
+        document.getElementById('info-event-title').textContent = loadedCertData.event_title;
+
+        const ticketNav = document.getElementById('nav-ticket-link');
+        ticketNav.href = `/ticket/${encodeURIComponent(loadedCertData.registration_code)}`;
+        ticketNav.classList.remove('hidden');
+
+        document.getElementById('btn-top-download').classList.remove('hidden');
+        document.getElementById('btn-top-print').classList.remove('hidden');
+
+        const verifyUrl = `${window.location.origin}/cert/${encodeURIComponent(loadedCertData.registration_code)}`;
+        const canvas = document.getElementById('cert-canvas');
+        await renderCertificateCanvas(canvas, loadedCertData, verifyUrl);
+
+        document.getElementById('loading-box').classList.add('hidden');
+        document.getElementById('cert-content').classList.remove('hidden');
+        lucide.createIcons();
+      } catch (err) {
+        showError(err.message);
+      }
+    }
+
+    initCertificate();
+  </script>
+</body>
+</html>
